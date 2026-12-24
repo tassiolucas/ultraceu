@@ -1,0 +1,36 @@
+{
+ "id": "original",
+ "name": "Ultracéu — pacote original",
+ "version": "0.1.0",
+ "files": {"map": "map.json", "techs": "techs.json"},
+ "rules": {
+  "burn_kms": 2.5,
+  "mass_unit_t": 40,
+  "step_ratio": 1.0645,
+  "steps_per_tank": [11, 6, 5, 4, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  "max_wet_mass": 32,
+  "max_dry_mass": 23,
+  "weight_classes": [
+   {"id": "pluma", "name": "Pluma", "max_wet": 2, "thrust": 2},
+   {"id": "sonda", "name": "Sonda", "max_wet": 4, "thrust": 1},
+   {"id": "batedor", "name": "Batedor", "max_wet": 8, "thrust": 0},
+   {"id": "cargueiro", "name": "Cargueiro", "max_wet": 16, "thrust": -1},
+   {"id": "rebocador", "name": "Rebocador", "max_wet": 32, "thrust": -2}
+  ],
+  "pivot_burns": 2,
+  "hazard_fail_on": 1,
+  "safety_cost": 4,
+  "income": 1
+ },
+ "scenarios": {
+  "voo_livre": {
+   "name": "Voo livre",
+   "player": "Consórcio Aurora",
+   "water": 24,
+   "ship": ["capsula_criogenica"],
+   "ship_tanks": 0,
+   "base": ["motor_nuclear_termico", "propulsor_hall", "painel_fotovoltaico", "vela_fotonica", "robo_minerador"],
+   "hand": ["motor_ionico", "gerador_nuclear", "refinaria_isru"]
+  }
+ }
+}

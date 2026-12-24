@@ -1,0 +1,52 @@
+{
+ "about": "Tecnologias do pacote original. Empuxo e consumo saem de 'spec' (ver tests/run_tests.gd): empuxo = 1 + log2(força / 0,75 kN); consumo = 40 / velocidade de exaustão em km/s.",
+ "techs": [
+  {
+   "id": "capsula_criogenica", "name": "Cápsula com estágio criogênico", "type": "tripulacao", "mass": 1, "rad": 6,
+   "thruster": {"thrust": 11, "consumption": 9},
+   "spec": {"force_kn": 1000, "isp_s": 450},
+   "text": "Quatro tripulantes sobre um estágio de hidrogênio e oxigênio líquidos. Empuxo de sobra para pousar em mundos grandes, mas gasta água como poucos."
+  },
+  {
+   "id": "motor_nuclear_termico", "name": "Motor nuclear térmico", "type": "propulsor", "mass": 2, "rad": 8,
+   "thruster": {"thrust": 9, "consumption": 5, "afterburn": 2},
+   "spec": {"force_kn": 250, "isp_s": 850},
+   "text": "Um reator de fissão aquece hidrogênio e o expele pelo bocal. Injetar oxigênio no jato dá um degrau a mais de empuxo, pago em propelente."
+  },
+  {
+   "id": "propulsor_hall", "name": "Propulsor de efeito Hall", "type": "propulsor", "mass": 1, "rad": 4,
+   "thruster": {"thrust": 3, "consumption": 2}, "requires": ["gerador"],
+   "spec": {"power_mw": 60, "efficiency": 0.6, "isp_s": 2000},
+   "text": "Acelera xenônio ou argônio ionizado num campo cruzado. Econômico e fraco: precisa de um gerador a bordo e de paciência."
+  },
+  {
+   "id": "motor_ionico", "name": "Motor iônico de grades", "type": "propulsor", "mass": 1, "rad": 3,
+   "thruster": {"thrust": 2, "consumption": 0.5}, "requires": ["gerador"],
+   "spec": {"power_mw": 60, "efficiency": 0.7, "isp_s": 8000},
+   "text": "Grades eletrostáticas disparam íons a dezenas de quilômetros por segundo. Meio passo de combustível por queima, e quase nenhum empuxo."
+  },
+  {
+   "id": "vela_fotonica", "name": "Vela fotônica", "type": "propulsor", "mass": 1, "rad": 8,
+   "thruster": {"thrust": 0, "consumption": 0, "solar": true}, "flags": ["queima_no_aerofreio"],
+   "text": "Um quilômetro quadrado de filme refletor empurrado pela luz. Não gasta combustível, rende mais perto do Sol e não sobrevive a uma atmosfera."
+  },
+  {
+   "id": "painel_fotovoltaico", "name": "Painéis fotovoltaicos", "type": "gerador", "mass": 1, "rad": 1,
+   "provides": "gerador", "solar": true,
+   "text": "Sessenta megawatts de filme fino. Leves e baratos, sofrem longe do Sol e nos cinturões de radiação."
+  },
+  {
+   "id": "gerador_nuclear", "name": "Gerador nuclear Brayton", "type": "gerador", "mass": 3, "rad": 6,
+   "provides": "gerador",
+   "text": "Reator de fissão ligado a turbinas de ciclo fechado. Pesa três vezes mais que os painéis e funciona igual em qualquer órbita."
+  },
+  {
+   "id": "robo_minerador", "name": "Robô minerador", "type": "carga", "mass": 2, "rad": 5,
+   "text": "Perfuratriz teleoperada com forno de micro-ondas para extrair água de regolito. Será usado para prospectar e reabastecer nos sítios."
+  },
+  {
+   "id": "refinaria_isru", "name": "Refinaria de recursos locais", "type": "carga", "mass": 3, "rad": 4,
+   "text": "Planta que separa metais, silicatos e voláteis. É o coração de uma fábrica fora da Terra."
+  }
+ ]
+}

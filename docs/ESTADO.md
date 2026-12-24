@@ -1,0 +1,40 @@
+# Estado do projeto
+
+Atualizado em 24/12/2026.
+
+## Decisões em vigor
+
+- **Nome de trabalho: Ultracéu.** Falta busca de marca no INPI e nas lojas antes de publicar.
+- **Versão própria.** Nome, mapa, tecnologias, facções, textos e arte são nossos.
+- **Mecânicas fiéis ao jogo de mesa de referência**, com números próprios derivados de física e de fichas técnicas. Melhorias de regra ficam para depois.
+- **Motor por pacotes de conteúdo.** O pacote `original` é o nosso; outros pacotes podem entrar depois sem mudar o motor.
+- **Godot 4.8, GDScript tipado, renderizador Compatibility.**
+
+## Feito (v0.1, 24/12)
+
+- Gerador de mapa em Python: 97 espaços, 106 trechos, 25 sítios; pior erro contra a física 0,65 queima.
+- Núcleo de regras de voo e de turno em `core/`, sem dependência de cena.
+- 375 verificações em `tests/run_tests.gd`, todas passando no Godot 4.8 headless.
+- Cena jogável: mapa, painel da nave, prévia de rota, explicação de recusa, diário, salvar e carregar.
+- Fluxo conferido na cena real: abastecer, voar com dados, perder a nave, salvar, carregar.
+
+## Limites conhecidos
+
+- Elementos orbitais dos asteroides digitados de referência; falta conferir com o JPL SBDB.
+- Planetas tratados como órbitas circulares e coplanares; Mercúrio é o mais afetado.
+- Bônus do sobrevoo de Vênus (+2) é valor de projeto, sem conta por trás.
+- Valores de água e classe dos sítios são de projeto, informados pela literatura.
+- Interface pensada para desktop 1600×900; ainda sem toque nem layout de celular.
+- Sem legenda de símbolos na tela (o texto sob o cursor explica cada espaço).
+- Um jogador, uma nave; sem postos nem carga.
+
+## Ordem de ataque até 31/12
+
+1. **Sítios vivos:** postos, carga e tanques, reabastecimento com água local, prospecção e reivindicação.
+2. **Mapa:** Júpiter e luas galileanas com cinturão de radiação; conferência com o SBDB.
+3. **Patentes:** baralhos, leilão e mercado com adversários simples; 20 tecnologias; reatores, geradores, radiadores e calor.
+4. **Indústria:** fábrica, produção fora da Terra, mercado, pontuação; ciclo solar e eventos.
+5. **Naves 3D:** kit modular em Blender, hangar e animação de voo.
+6. **Ensino:** campanha em degraus, planejador de vários anos, legenda e códex.
+7. **Mesa:** vários jogadores no mesmo aparelho e IA básica; primeiro APK Android.
+8. **Demo:** polimento e roteiro de demonstração.

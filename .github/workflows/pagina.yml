@@ -1,0 +1,69 @@
+name: testes e página
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT: 4.8-stable
+  MODELOS: ~/.local/share/godot/export_templates/4.8.stable
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir o mapa gerado
+        run: python3 tools/mapgen/mapgen.py --tabela
+      - name: Baixar o Godot
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT}/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q godot.zip -d "$RUNNER_TEMP" && rm godot.zip
+          mv "$RUNNER_TEMP/Godot_v${GODOT}_linux.x86_64" "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot"
+      - name: Importar o projeto
+        run: $RUNNER_TEMP/godot --headless --path . --import
+      - name: Testes de regra
+        run: $RUNNER_TEMP/godot --headless --path . -s tests/run_tests.gd
+      - name: Modelos de exportação em cache
+        id: modelos
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.MODELOS }}
+          key: godot-web-${{ env.GODOT }}
+      - name: Baixar os modelos de exportação
+        if: steps.modelos.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ${{ env.MODELOS }}
+          curl -fsSL -o "$RUNNER_TEMP/t.tpz" "https://github.com/godotengine/godot/releases/download/${GODOT}/Godot_v${GODOT}_export_templates.tpz"
+          unzip -q -j "$RUNNER_TEMP/t.tpz" "templates/web_nothreads*" templates/version.txt -d ${{ env.MODELOS }}
+          rm "$RUNNER_TEMP/t.tpz"
+      - name: Exportar para a web
+        run: |
+          mkdir -p build/web
+          $RUNNER_TEMP/godot --headless --path . --export-release Web build/web/index.html
+          test -s build/web/index.pck && test -s build/web/index.wasm
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: build/web
+
+  publicar:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

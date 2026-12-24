@@ -1,0 +1,2140 @@
+{
+ "meta": {
+  "nome": "Sistema interno e cinturão principal",
+  "versao": 1,
+  "queima_kms": 2.5,
+  "gerado_por": "tools/mapgen/mapgen.py",
+  "home": "terra_leo",
+  "banners": [
+   {
+    "text": "MERCÚRIO",
+    "pos": [
+     -8.4,
+     -0.45
+    ]
+   },
+   {
+    "text": "VÊNUS",
+    "pos": [
+     -4.2,
+     -0.45
+    ]
+   },
+   {
+    "text": "TERRA",
+    "pos": [
+     0,
+     -0.45
+    ]
+   },
+   {
+    "text": "LUA",
+    "pos": [
+     -2.45,
+     6.35
+    ]
+   },
+   {
+    "text": "MARTE",
+    "pos": [
+     5,
+     -0.45
+    ]
+   },
+   {
+    "text": "CINTURÃO INTERNO",
+    "pos": [
+     8.5,
+     -0.45
+    ]
+   },
+   {
+    "text": "CINTURÃO MÉDIO",
+    "pos": [
+     12.5,
+     -0.45
+    ]
+   },
+   {
+    "text": "CINTURÃO EXTERNO",
+    "pos": [
+     16.2,
+     -0.45
+    ]
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "id": "terra_leo",
+   "kind": "orbita",
+   "name": "Órbita baixa da Terra",
+   "pos": [
+    0,
+    4.0
+   ],
+   "solar": 0,
+   "home": true
+  },
+  {
+   "id": "terra_van_allen",
+   "kind": "cinturao",
+   "name": "Cinturões de Van Allen",
+   "pos": [
+    0,
+    3.2
+   ],
+   "solar": 0,
+   "radiation": true,
+   "label": "l"
+  },
+  {
+   "id": "terra_partida",
+   "kind": "queima",
+   "name": "Partida da Terra",
+   "pos": [
+    0,
+    2.4
+   ],
+   "solar": 0,
+   "burn": 1
+  },
+  {
+   "id": "terra_vizinhanca",
+   "kind": "polo",
+   "name": "Vizinhança da Terra",
+   "pos": [
+    0,
+    1.4
+   ],
+   "solar": 0,
+   "label": "tl"
+  },
+  {
+   "id": "terra_injecao",
+   "kind": "queima",
+   "name": "Injeção rápida",
+   "pos": [
+    0,
+    0.3
+   ],
+   "solar": 0,
+   "burn": 1
+  },
+  {
+   "id": "terra_reentrada",
+   "kind": "aerofreio",
+   "name": "Aerofrenagem na Terra",
+   "pos": [
+    0.33,
+    2.6
+   ],
+   "solar": 0,
+   "hazard": "aerofreio"
+  },
+  {
+   "id": "lua_l1",
+   "kind": "lagrange",
+   "name": "Terra–Lua L1",
+   "pos": [
+    -1.25,
+    2.95
+   ],
+   "solar": 0,
+   "burn": 0,
+   "label": "tl"
+  },
+  {
+   "id": "lua_orbita",
+   "kind": "orbita",
+   "name": "Órbita baixa da Lua",
+   "pos": [
+    -2.4,
+    3.75
+   ],
+   "solar": 0,
+   "label": "tl"
+  },
+  {
+   "id": "lua_insercao",
+   "kind": "queima",
+   "name": "Inserção lunar",
+   "pos": [
+    -1.82,
+    3.35
+   ],
+   "solar": 0,
+   "burn": 1
+  },
+  {
+   "id": "lua_shackleton",
+   "kind": "sitio",
+   "name": "Cratera Shackleton",
+   "pos": [
+    -3.2,
+    5.5
+   ],
+   "solar": 0,
+   "site": {
+    "body": "Lua",
+    "size": 9,
+    "class": "silicato",
+    "water": 2
+   }
+  },
+  {
+   "id": "lua_shackleton_p0",
+   "kind": "pouso",
+   "name": "Meia queima de pouso",
+   "pos": [
+    -2.8,
+    4.62
+   ],
+   "solar": 0,
+   "burn": 1,
+   "lander": "meio"
+  },
+  {
+   "id": "lua_tranquilidade",
+   "kind": "sitio",
+   "name": "Mar da Tranquilidade",
+   "pos": [
+    -1.7,
+    5.5
+   ],
+   "solar": 0,
+   "site": {
+    "body": "Lua",
+    "size": 9,
+    "class": "basalto",
+    "water": 0
+   }
+  },
+  {
+   "id": "lua_tranquilidade_p0",
+   "kind": "pouso",
+   "name": "Meia queima de pouso",
+   "pos": [
+    -2.05,
+    4.62
+   ],
+   "solar": 0,
+   "burn": 1,
+   "lander": "meio"
+  },
+  {
+   "id": "marte_vizinhanca",
+   "kind": "polo",
+   "name": "Vizinhança de Marte",
+   "pos": [
+    5,
+    1.4
+   ],
+   "solar": -1,
+   "label": "tr"
+  },
+  {
+   "id": "marte_captura",
+   "kind": "queima",
+   "name": "Captura em Marte",
+   "pos": [
+    5,
+    2.3
+   ],
+   "solar": -1,
+   "burn": 1
+  },
+  {
+   "id": "marte_orbita_alta",
+   "kind": "orbita",
+   "name": "Órbita alta de Marte",
+   "pos": [
+    5,
+    3.2
+   ],
+   "solar": -1,
+   "label": "l"
+  },
+  {
+   "id": "marte_orbita",
+   "kind": "orbita",
+   "name": "Órbita baixa de Marte",
+   "pos": [
+    5,
+    4.0
+   ],
+   "solar": -1,
+   "label": "l"
+  },
+  {
+   "id": "marte_aerocaptura",
+   "kind": "aerofreio",
+   "name": "Aerocaptura em Marte",
+   "pos": [
+    4.1,
+    2.45
+   ],
+   "solar": -1,
+   "hazard": "aerofreio"
+  },
+  {
+   "id": "fobos",
+   "kind": "sitio",
+   "name": "Fobos",
+   "pos": [
+    6.15,
+    3.75
+   ],
+   "solar": -1,
+   "site": {
+    "body": "Fobos",
+    "size": 1,
+    "class": "carbono",
+    "water": 1
+   }
+  },
+  {
+   "id": "deimos",
+   "kind": "sitio",
+   "name": "Deimos",
+   "pos": [
+    6.15,
+    3.0
+   ],
+   "solar": -1,
+   "site": {
+    "body": "Deimos",
+    "size": 1,
+    "class": "carbono",
+    "water": 1
+   }
+  },
+  {
+   "id": "marte_arcadia",
+   "kind": "sitio",
+   "name": "Arcadia Planitia",
+   "pos": [
+    3.9,
+    6.4
+   ],
+   "solar": -1,
+   "site": {
+    "body": "Marte",
+    "size": 10,
+    "class": "basalto",
+    "water": 3,
+    "atmosphere": true
+   }
+  },
+  {
+   "id": "marte_arcadia_p1",
+   "kind": "pouso",
+   "name": "Queima de pouso",
+   "pos": [
+    4.63,
+    4.8
+   ],
+   "solar": -1,
+   "burn": 1,
+   "lander": "inteiro"
+  },
+  {
+   "id": "marte_arcadia_p2",
+   "kind": "pouso",
+   "name": "Queima de pouso",
+   "pos": [
+    4.27,
+    5.6
+   ],
+   "solar": -1,
+   "burn": 1,
+   "lander": "inteiro"
+  },
+  {
+   "id": "marte_arcadia_entrada",
+   "kind": "aerofreio",
+   "name": "Entrada atmosférica",
+   "pos": [
+    4.83,
+    5.37
+   ],
+   "solar": -1,
+   "hazard": "aerofreio"
+  },
+  {
+   "id": "marte_valles",
+   "kind": "sitio",
+   "name": "Valles Marineris",
+   "pos": [
+    5.0,
+    6.4
+   ],
+   "solar": -1,
+   "site": {
+    "body": "Marte",
+    "size": 10,
+    "class": "basalto",
+    "water": 1,
+    "atmosphere": true
+   }
+  },
+  {
+   "id": "marte_valles_p1",
+   "kind": "pouso",
+   "name": "Queima de pouso",
+   "pos": [
+    5.0,
+    4.8
+   ],
+   "solar": -1,
+   "burn": 1,
+   "lander": "inteiro"
+  },
+  {
+   "id": "marte_valles_p2",
+   "kind": "pouso",
+   "name": "Queima de pouso",
+   "pos": [
+    5.0,
+    5.6
+   ],
+   "solar": -1,
+   "burn": 1,
+   "lander": "inteiro"
+  },
+  {
+   "id": "marte_valles_entrada",
+   "kind": "aerofreio",
+   "name": "Entrada atmosférica",
+   "pos": [
+    5.42,
+    5.2
+   ],
+   "solar": -1,
+   "hazard": "aerofreio"
+  },
+  {
+   "id": "marte_boreal",
+   "kind": "sitio",
+   "name": "Planum Boreum",
+   "pos": [
+    6.1,
+    6.4
+   ],
+   "solar": -1,
+   "site": {
+    "body": "Marte",
+    "size": 10,
+    "class": "basalto",
+    "water": 4,
+    "atmosphere": true
+   }
+  },
+  {
+   "id": "marte_boreal_p1",
+   "kind": "pouso",
+   "name": "Queima de pouso",
+   "pos": [
+    5.37,
+    4.8
+   ],
+   "solar": -1,
+   "burn": 1,
+   "lander": "inteiro"
+  },
+  {
+   "id": "marte_boreal_p2",
+   "kind": "pouso",
+   "name": "Queima de pouso",
+   "pos": [
+    5.73,
+    5.6
+   ],
+   "solar": -1,
+   "burn": 1,
+   "lander": "inteiro"
+  },
+  {
+   "id": "marte_boreal_entrada",
+   "kind": "aerofreio",
+   "name": "Entrada atmosférica",
+   "pos": [
+    5.93,
+    5.03
+   ],
+   "solar": -1,
+   "hazard": "aerofreio"
+  },
+  {
+   "id": "venus_vizinhanca",
+   "kind": "polo",
+   "name": "Vizinhança de Vênus",
+   "pos": [
+    -4.2,
+    1.4
+   ],
+   "solar": 1,
+   "label": "tl"
+  },
+  {
+   "id": "venus_orbita",
+   "kind": "orbita",
+   "name": "Órbita baixa de Vênus",
+   "pos": [
+    -4.2,
+    4.0
+   ],
+   "solar": 1,
+   "label": "l"
+  },
+  {
+   "id": "venus_captura_q1",
+   "kind": "queima",
+   "name": "Captura em Vênus",
+   "pos": [
+    -4.2,
+    2.27
+   ],
+   "solar": 1,
+   "burn": 1
+  },
+  {
+   "id": "venus_captura_q2",
+   "kind": "queima",
+   "name": "Captura em Vênus",
+   "pos": [
+    -4.2,
+    3.13
+   ],
+   "solar": 1,
+   "burn": 1
+  },
+  {
+   "id": "venus_aerocaptura",
+   "kind": "aerofreio",
+   "name": "Aerocaptura em Vênus",
+   "pos": [
+    -3.3,
+    2.7
+   ],
+   "solar": 1,
+   "hazard": "aerofreio"
+  },
+  {
+   "id": "venus_aerostato",
+   "kind": "sitio",
+   "name": "Aeróstato de Vênus",
+   "pos": [
+    -4.2,
+    6.4
+   ],
+   "solar": 1,
+   "site": {
+    "body": "Vênus",
+    "size": 11,
+    "class": "carbono",
+    "water": 1,
+    "atmosphere": true
+   }
+  },
+  {
+   "id": "venus_aerostato_p1",
+   "kind": "pouso",
+   "name": "Queima de pouso",
+   "pos": [
+    -4.2,
+    4.6
+   ],
+   "solar": 1,
+   "burn": 1,
+   "lander": "inteiro"
+  },
+  {
+   "id": "venus_aerostato_p2",
+   "kind": "pouso",
+   "name": "Queima de pouso",
+   "pos": [
+    -4.2,
+    5.2
+   ],
+   "solar": 1,
+   "burn": 1,
+   "lander": "inteiro"
+  },
+  {
+   "id": "venus_aerostato_p3",
+   "kind": "pouso",
+   "name": "Queima de pouso",
+   "pos": [
+    -4.2,
+    5.8
+   ],
+   "solar": 1,
+   "burn": 1,
+   "lander": "inteiro"
+  },
+  {
+   "id": "venus_entrada",
+   "kind": "aerofreio",
+   "name": "Entrada atmosférica",
+   "pos": [
+    -4.8,
+    5.2
+   ],
+   "solar": 1,
+   "hazard": "aerofreio"
+  },
+  {
+   "id": "venus_sobrevoo",
+   "kind": "sobrevoo",
+   "name": "Sobrevoo de Vênus",
+   "pos": [
+    -4.2,
+    0.3
+   ],
+   "solar": 1,
+   "flyby": 2,
+   "label": "tl"
+  },
+  {
+   "id": "mercurio_orbita",
+   "kind": "orbita",
+   "name": "Órbita baixa de Mercúrio",
+   "pos": [
+    -8.4,
+    3.6
+   ],
+   "solar": 3,
+   "label": "l"
+  },
+  {
+   "id": "mercurio_captura_q1",
+   "kind": "queima",
+   "name": "Captura em Mercúrio",
+   "pos": [
+    -5.25,
+    1.12
+   ],
+   "solar": 3,
+   "burn": 1
+  },
+  {
+   "id": "mercurio_captura_q2",
+   "kind": "queima",
+   "name": "Captura em Mercúrio",
+   "pos": [
+    -6.3,
+    1.95
+   ],
+   "solar": 3,
+   "burn": 1
+  },
+  {
+   "id": "mercurio_captura_q3",
+   "kind": "queima",
+   "name": "Captura em Mercúrio",
+   "pos": [
+    -7.35,
+    2.77
+   ],
+   "solar": 3,
+   "burn": 1
+  },
+  {
+   "id": "mercurio_caloris",
+   "kind": "sitio",
+   "name": "Bacia Caloris",
+   "pos": [
+    -9.1,
+    6.0
+   ],
+   "solar": 3,
+   "site": {
+    "body": "Mercúrio",
+    "size": 10,
+    "class": "metal",
+    "water": 0
+   }
+  },
+  {
+   "id": "mercurio_caloris_p0",
+   "kind": "pouso",
+   "name": "Meia queima de pouso",
+   "pos": [
+    -8.63,
+    4.4
+   ],
+   "solar": 3,
+   "burn": 1,
+   "lander": "meio"
+  },
+  {
+   "id": "mercurio_caloris_p1",
+   "kind": "pouso",
+   "name": "Queima de pouso",
+   "pos": [
+    -8.87,
+    5.2
+   ],
+   "solar": 3,
+   "burn": 1,
+   "lander": "inteiro"
+  },
+  {
+   "id": "mercurio_prokofiev",
+   "kind": "sitio",
+   "name": "Cratera Prokofiev",
+   "pos": [
+    -7.7,
+    6.0
+   ],
+   "solar": 3,
+   "site": {
+    "body": "Mercúrio",
+    "size": 10,
+    "class": "silicato",
+    "water": 2
+   }
+  },
+  {
+   "id": "mercurio_prokofiev_p0",
+   "kind": "pouso",
+   "name": "Meia queima de pouso",
+   "pos": [
+    -8.17,
+    4.4
+   ],
+   "solar": 3,
+   "burn": 1,
+   "lander": "meio"
+  },
+  {
+   "id": "mercurio_prokofiev_p1",
+   "kind": "pouso",
+   "name": "Queima de pouso",
+   "pos": [
+    -7.93,
+    5.2
+   ],
+   "solar": 3,
+   "burn": 1,
+   "lander": "inteiro"
+  },
+  {
+   "id": "apofis",
+   "kind": "sitio",
+   "name": "Apófis",
+   "pos": [
+    1.21,
+    3.59
+   ],
+   "solar": 0,
+   "site": {
+    "body": "Apófis",
+    "size": 1,
+    "class": "silicato",
+    "water": 0,
+    "diameter_km": 0.34
+   }
+  },
+  {
+   "id": "apofis_encontro",
+   "kind": "queima",
+   "name": "Encontro com Apófis",
+   "pos": [
+    1.0,
+    3.22
+   ],
+   "solar": 0,
+   "burn": 1
+  },
+  {
+   "id": "bennu",
+   "kind": "sitio",
+   "name": "Bennu",
+   "pos": [
+    2.31,
+    4.16
+   ],
+   "solar": 0,
+   "site": {
+    "body": "Bennu",
+    "size": 1,
+    "class": "carbono",
+    "water": 2,
+    "diameter_km": 0.49
+   }
+  },
+  {
+   "id": "bennu_encontro",
+   "kind": "queima",
+   "name": "Encontro com Bennu",
+   "pos": [
+    1.92,
+    3.69
+   ],
+   "solar": 0,
+   "burn": 1
+  },
+  {
+   "id": "ryugu",
+   "kind": "sitio",
+   "name": "Ryugu",
+   "pos": [
+    1.94,
+    2.97
+   ],
+   "solar": -1,
+   "site": {
+    "body": "Ryugu",
+    "size": 1,
+    "class": "carbono",
+    "water": 2,
+    "diameter_km": 0.9
+   }
+  },
+  {
+   "id": "ryugu_encontro",
+   "kind": "queima",
+   "name": "Encontro com Ryugu",
+   "pos": [
+    1.61,
+    2.7
+   ],
+   "solar": 0,
+   "burn": 1
+  },
+  {
+   "id": "itokawa",
+   "kind": "sitio",
+   "name": "Itokawa",
+   "pos": [
+    3.18,
+    3.09
+   ],
+   "solar": -1,
+   "site": {
+    "body": "Itokawa",
+    "size": 1,
+    "class": "silicato",
+    "water": 0,
+    "diameter_km": 0.33
+   }
+  },
+  {
+   "id": "itokawa_encontro",
+   "kind": "queima",
+   "name": "Encontro com Itokawa",
+   "pos": [
+    2.64,
+    2.8
+   ],
+   "solar": 0,
+   "burn": 1
+  },
+  {
+   "id": "nereu",
+   "kind": "sitio",
+   "name": "Nereu",
+   "pos": [
+    2.39,
+    2.13
+   ],
+   "solar": -1,
+   "site": {
+    "body": "Nereu",
+    "size": 1,
+    "class": "metal",
+    "water": 1,
+    "diameter_km": 0.33
+   }
+  },
+  {
+   "id": "nereu_encontro",
+   "kind": "queima",
+   "name": "Encontro com Nereu",
+   "pos": [
+    1.98,
+    2.01
+   ],
+   "solar": 0,
+   "burn": 1
+  },
+  {
+   "id": "eros",
+   "kind": "sitio",
+   "name": "Eros",
+   "pos": [
+    3.58,
+    1.78
+   ],
+   "solar": -1,
+   "site": {
+    "body": "Eros",
+    "size": 1,
+    "class": "silicato",
+    "water": 0,
+    "diameter_km": 16.84
+   }
+  },
+  {
+   "id": "eros_encontro_q1",
+   "kind": "queima",
+   "name": "Encontro com Eros",
+   "pos": [
+    2.77,
+    1.69
+   ],
+   "solar": 0,
+   "burn": 1
+  },
+  {
+   "id": "eros_encontro_q2",
+   "kind": "queima",
+   "name": "Encontro com Eros",
+   "pos": [
+    3.17,
+    1.74
+   ],
+   "solar": 0,
+   "burn": 1
+  },
+  {
+   "id": "cruz_int",
+   "kind": "hohmann",
+   "name": "Cruzamento: cinturão interno",
+   "pos": [
+    8.5,
+    0.3
+   ],
+   "solar": -2,
+   "turn": "pivo"
+  },
+  {
+   "id": "chegada_int",
+   "kind": "queima",
+   "name": "Chegada ao cinturão interno",
+   "pos": [
+    8.5,
+    1.35
+   ],
+   "solar": -2,
+   "burn": 1
+  },
+  {
+   "id": "cinturao_int",
+   "kind": "polo",
+   "name": "Cinturão interno",
+   "pos": [
+    8.5,
+    2.4
+   ],
+   "solar": -2,
+   "label": "tr"
+  },
+  {
+   "id": "vesta",
+   "kind": "sitio",
+   "name": "Vesta",
+   "pos": [
+    7.2,
+    4.9
+   ],
+   "solar": -2,
+   "site": {
+    "body": "Vesta",
+    "size": 6,
+    "class": "basalto",
+    "water": 1,
+    "diameter_km": 525.4
+   }
+  },
+  {
+   "id": "vesta_encontro",
+   "kind": "queima",
+   "name": "Encontro com Vesta",
+   "pos": [
+    7.85,
+    3.65
+   ],
+   "solar": -2,
+   "burn": 1
+  },
+  {
+   "id": "lutecia",
+   "kind": "sitio",
+   "name": "Lutécia",
+   "pos": [
+    8.5,
+    5.7
+   ],
+   "solar": -3,
+   "site": {
+    "body": "Lutécia",
+    "size": 4,
+    "class": "metal",
+    "water": 1,
+    "diameter_km": 98.0
+   }
+  },
+  {
+   "id": "lutecia_encontro",
+   "kind": "queima",
+   "name": "Encontro com Lutécia",
+   "pos": [
+    8.5,
+    4.05
+   ],
+   "solar": -3,
+   "burn": 1
+  },
+  {
+   "id": "hebe",
+   "kind": "sitio",
+   "name": "Hebe",
+   "pos": [
+    9.8,
+    4.9
+   ],
+   "solar": -3,
+   "site": {
+    "body": "Hebe",
+    "size": 4,
+    "class": "silicato",
+    "water": 0,
+    "diameter_km": 185.0
+   }
+  },
+  {
+   "id": "hebe_encontro",
+   "kind": "queima",
+   "name": "Encontro com Hebe",
+   "pos": [
+    9.15,
+    3.65
+   ],
+   "solar": -3,
+   "burn": 1
+  },
+  {
+   "id": "cruz_med",
+   "kind": "hohmann",
+   "name": "Cruzamento: cinturão médio",
+   "pos": [
+    12.5,
+    0.3
+   ],
+   "solar": -3,
+   "turn": "pivo"
+  },
+  {
+   "id": "chegada_med",
+   "kind": "queima",
+   "name": "Chegada ao cinturão médio",
+   "pos": [
+    12.5,
+    1.35
+   ],
+   "solar": -3,
+   "burn": 1
+  },
+  {
+   "id": "cinturao_med",
+   "kind": "polo",
+   "name": "Cinturão médio",
+   "pos": [
+    12.5,
+    2.4
+   ],
+   "solar": -3,
+   "label": "tr"
+  },
+  {
+   "id": "ceres",
+   "kind": "sitio",
+   "name": "Ceres",
+   "pos": [
+    10.6,
+    4.7
+   ],
+   "solar": -3,
+   "site": {
+    "body": "Ceres",
+    "size": 6,
+    "class": "carbono",
+    "water": 4,
+    "diameter_km": 939.4
+   }
+  },
+  {
+   "id": "ceres_encontro",
+   "kind": "queima",
+   "name": "Encontro com Ceres",
+   "pos": [
+    11.87,
+    3.17
+   ],
+   "solar": -3,
+   "burn": 1
+  },
+  {
+   "id": "ceres_p0",
+   "kind": "pouso",
+   "name": "Meia queima de pouso",
+   "pos": [
+    11.23,
+    3.93
+   ],
+   "solar": -3,
+   "burn": 1,
+   "lander": "meio"
+  },
+  {
+   "id": "palas",
+   "kind": "sitio",
+   "name": "Palas",
+   "pos": [
+    11.85,
+    5.8
+   ],
+   "solar": -3,
+   "site": {
+    "body": "Palas",
+    "size": 6,
+    "class": "carbono",
+    "water": 2,
+    "diameter_km": 513.0
+   }
+  },
+  {
+   "id": "palas_encontro_q1",
+   "kind": "queima",
+   "name": "Encontro com Palas",
+   "pos": [
+    12.34,
+    3.25
+   ],
+   "solar": -3,
+   "burn": 1
+  },
+  {
+   "id": "palas_encontro_q2",
+   "kind": "queima",
+   "name": "Encontro com Palas",
+   "pos": [
+    12.18,
+    4.1
+   ],
+   "solar": -3,
+   "burn": 1
+  },
+  {
+   "id": "palas_encontro_q3",
+   "kind": "queima",
+   "name": "Encontro com Palas",
+   "pos": [
+    12.01,
+    4.95
+   ],
+   "solar": -3,
+   "burn": 1
+  },
+  {
+   "id": "juno",
+   "kind": "sitio",
+   "name": "Juno",
+   "pos": [
+    13.15,
+    5.8
+   ],
+   "solar": -3,
+   "site": {
+    "body": "Juno",
+    "size": 5,
+    "class": "silicato",
+    "water": 0,
+    "diameter_km": 247.0
+   }
+  },
+  {
+   "id": "juno_encontro",
+   "kind": "queima",
+   "name": "Encontro com Juno",
+   "pos": [
+    12.82,
+    4.1
+   ],
+   "solar": -3,
+   "burn": 1
+  },
+  {
+   "id": "psique",
+   "kind": "sitio",
+   "name": "Psique",
+   "pos": [
+    14.4,
+    4.7
+   ],
+   "solar": -3,
+   "site": {
+    "body": "Psique",
+    "size": 5,
+    "class": "metal",
+    "water": 0,
+    "diameter_km": 222.0
+   }
+  },
+  {
+   "id": "psique_encontro",
+   "kind": "queima",
+   "name": "Encontro com Psique",
+   "pos": [
+    13.45,
+    3.55
+   ],
+   "solar": -3,
+   "burn": 1
+  },
+  {
+   "id": "cruz_ext",
+   "kind": "hohmann",
+   "name": "Cruzamento: cinturão externo",
+   "pos": [
+    16.2,
+    0.3
+   ],
+   "solar": -3,
+   "turn": "pivo"
+  },
+  {
+   "id": "chegada_ext",
+   "kind": "queima",
+   "name": "Chegada ao cinturão externo",
+   "pos": [
+    16.2,
+    1.35
+   ],
+   "solar": -3,
+   "burn": 1
+  },
+  {
+   "id": "cinturao_ext",
+   "kind": "polo",
+   "name": "Cinturão externo",
+   "pos": [
+    16.2,
+    2.4
+   ],
+   "solar": -3,
+   "label": "tr"
+  },
+  {
+   "id": "higia",
+   "kind": "sitio",
+   "name": "Hígia",
+   "pos": [
+    15.3,
+    5.0
+   ],
+   "solar": -3,
+   "site": {
+    "body": "Hígia",
+    "size": 5,
+    "class": "carbono",
+    "water": 3,
+    "diameter_km": 434.0
+   }
+  },
+  {
+   "id": "higia_encontro",
+   "kind": "queima",
+   "name": "Encontro com Hígia",
+   "pos": [
+    15.75,
+    3.7
+   ],
+   "solar": -3,
+   "burn": 1
+  },
+  {
+   "id": "temis",
+   "kind": "sitio",
+   "name": "Têmis",
+   "pos": [
+    17.1,
+    5.0
+   ],
+   "solar": -3,
+   "site": {
+    "body": "Têmis",
+    "size": 4,
+    "class": "carbono",
+    "water": 3,
+    "diameter_km": 198.0
+   }
+  },
+  {
+   "id": "temis_encontro",
+   "kind": "queima",
+   "name": "Encontro com Têmis",
+   "pos": [
+    16.65,
+    3.7
+   ],
+   "solar": -3,
+   "burn": 1
+  },
+  {
+   "id": "rumo_jupiter",
+   "kind": "limite",
+   "name": "Rumo a Júpiter (em breve)",
+   "pos": [
+    18.3,
+    0.3
+   ],
+   "solar": -5
+  }
+ ],
+ "edges": [
+  {
+   "a": "terra_leo",
+   "b": "terra_van_allen",
+   "line": "poco_terra"
+  },
+  {
+   "a": "terra_van_allen",
+   "b": "terra_partida",
+   "line": "poco_terra"
+  },
+  {
+   "a": "terra_partida",
+   "b": "terra_vizinhanca",
+   "line": "poco_terra"
+  },
+  {
+   "a": "terra_vizinhanca",
+   "b": "terra_injecao",
+   "line": "poco_terra"
+  },
+  {
+   "a": "terra_vizinhanca",
+   "b": "terra_reentrada",
+   "line": "reentrada_terra",
+   "oneway": true,
+   "aerobrake": true
+  },
+  {
+   "a": "terra_reentrada",
+   "b": "terra_leo",
+   "line": "reentrada_terra",
+   "oneway": true,
+   "aerobrake": true
+  },
+  {
+   "a": "terra_partida",
+   "b": "lua_l1",
+   "line": "linha_lua"
+  },
+  {
+   "a": "lua_l1",
+   "b": "lua_insercao",
+   "line": "linha_lua"
+  },
+  {
+   "a": "lua_insercao",
+   "b": "lua_orbita",
+   "line": "linha_lua"
+  },
+  {
+   "a": "lua_orbita",
+   "b": "lua_shackleton_p0",
+   "line": "descida_lua_shackleton"
+  },
+  {
+   "a": "lua_shackleton_p0",
+   "b": "lua_shackleton",
+   "line": "descida_lua_shackleton"
+  },
+  {
+   "a": "lua_orbita",
+   "b": "lua_tranquilidade_p0",
+   "line": "descida_lua_tranquilidade"
+  },
+  {
+   "a": "lua_tranquilidade_p0",
+   "b": "lua_tranquilidade",
+   "line": "descida_lua_tranquilidade"
+  },
+  {
+   "a": "terra_vizinhanca",
+   "b": "marte_vizinhanca",
+   "line": "linha_terra_marte"
+  },
+  {
+   "a": "marte_vizinhanca",
+   "b": "marte_captura",
+   "line": "poco_marte"
+  },
+  {
+   "a": "marte_captura",
+   "b": "marte_orbita_alta",
+   "line": "poco_marte"
+  },
+  {
+   "a": "marte_orbita_alta",
+   "b": "marte_orbita",
+   "line": "poco_marte"
+  },
+  {
+   "a": "marte_vizinhanca",
+   "b": "marte_aerocaptura",
+   "line": "aerocaptura_marte",
+   "oneway": true,
+   "aerobrake": true
+  },
+  {
+   "a": "marte_aerocaptura",
+   "b": "marte_orbita_alta",
+   "line": "aerocaptura_marte",
+   "oneway": true,
+   "aerobrake": true
+  },
+  {
+   "a": "marte_orbita_alta",
+   "b": "fobos",
+   "line": "linha_fobos"
+  },
+  {
+   "a": "marte_orbita_alta",
+   "b": "deimos",
+   "line": "linha_deimos"
+  },
+  {
+   "a": "marte_orbita",
+   "b": "marte_arcadia_p1",
+   "line": "descida_marte_arcadia"
+  },
+  {
+   "a": "marte_arcadia_p1",
+   "b": "marte_arcadia_p2",
+   "line": "descida_marte_arcadia"
+  },
+  {
+   "a": "marte_arcadia_p2",
+   "b": "marte_arcadia",
+   "line": "descida_marte_arcadia"
+  },
+  {
+   "a": "marte_orbita",
+   "b": "marte_arcadia_entrada",
+   "line": "entrada_marte_arcadia",
+   "oneway": true,
+   "aerobrake": true
+  },
+  {
+   "a": "marte_arcadia_entrada",
+   "b": "marte_arcadia",
+   "line": "entrada_marte_arcadia",
+   "oneway": true,
+   "aerobrake": true
+  },
+  {
+   "a": "marte_orbita",
+   "b": "marte_valles_p1",
+   "line": "descida_marte_valles"
+  },
+  {
+   "a": "marte_valles_p1",
+   "b": "marte_valles_p2",
+   "line": "descida_marte_valles"
+  },
+  {
+   "a": "marte_valles_p2",
+   "b": "marte_valles",
+   "line": "descida_marte_valles"
+  },
+  {
+   "a": "marte_orbita",
+   "b": "marte_valles_entrada",
+   "line": "entrada_marte_valles",
+   "oneway": true,
+   "aerobrake": true
+  },
+  {
+   "a": "marte_valles_entrada",
+   "b": "marte_valles",
+   "line": "entrada_marte_valles",
+   "oneway": true,
+   "aerobrake": true
+  },
+  {
+   "a": "marte_orbita",
+   "b": "marte_boreal_p1",
+   "line": "descida_marte_boreal"
+  },
+  {
+   "a": "marte_boreal_p1",
+   "b": "marte_boreal_p2",
+   "line": "descida_marte_boreal"
+  },
+  {
+   "a": "marte_boreal_p2",
+   "b": "marte_boreal",
+   "line": "descida_marte_boreal"
+  },
+  {
+   "a": "marte_orbita",
+   "b": "marte_boreal_entrada",
+   "line": "entrada_marte_boreal",
+   "oneway": true,
+   "aerobrake": true
+  },
+  {
+   "a": "marte_boreal_entrada",
+   "b": "marte_boreal",
+   "line": "entrada_marte_boreal",
+   "oneway": true,
+   "aerobrake": true
+  },
+  {
+   "a": "terra_vizinhanca",
+   "b": "venus_vizinhanca",
+   "line": "linha_terra_venus"
+  },
+  {
+   "a": "venus_vizinhanca",
+   "b": "venus_captura_q1",
+   "line": "poco_venus"
+  },
+  {
+   "a": "venus_captura_q1",
+   "b": "venus_captura_q2",
+   "line": "poco_venus"
+  },
+  {
+   "a": "venus_captura_q2",
+   "b": "venus_orbita",
+   "line": "poco_venus"
+  },
+  {
+   "a": "venus_vizinhanca",
+   "b": "venus_aerocaptura",
+   "line": "aerocaptura_venus",
+   "oneway": true,
+   "aerobrake": true
+  },
+  {
+   "a": "venus_aerocaptura",
+   "b": "venus_orbita",
+   "line": "aerocaptura_venus",
+   "oneway": true,
+   "aerobrake": true
+  },
+  {
+   "a": "venus_orbita",
+   "b": "venus_aerostato_p1",
+   "line": "descida_venus"
+  },
+  {
+   "a": "venus_aerostato_p1",
+   "b": "venus_aerostato_p2",
+   "line": "descida_venus"
+  },
+  {
+   "a": "venus_aerostato_p2",
+   "b": "venus_aerostato_p3",
+   "line": "descida_venus"
+  },
+  {
+   "a": "venus_aerostato_p3",
+   "b": "venus_aerostato",
+   "line": "descida_venus"
+  },
+  {
+   "a": "venus_orbita",
+   "b": "venus_entrada",
+   "line": "entrada_venus",
+   "oneway": true,
+   "aerobrake": true
+  },
+  {
+   "a": "venus_entrada",
+   "b": "venus_aerostato",
+   "line": "entrada_venus",
+   "oneway": true,
+   "aerobrake": true
+  },
+  {
+   "a": "terra_injecao",
+   "b": "venus_sobrevoo",
+   "line": "linha_mercurio"
+  },
+  {
+   "a": "venus_sobrevoo",
+   "b": "mercurio_captura_q1",
+   "line": "linha_mercurio"
+  },
+  {
+   "a": "mercurio_captura_q1",
+   "b": "mercurio_captura_q2",
+   "line": "linha_mercurio"
+  },
+  {
+   "a": "mercurio_captura_q2",
+   "b": "mercurio_captura_q3",
+   "line": "linha_mercurio"
+  },
+  {
+   "a": "mercurio_captura_q3",
+   "b": "mercurio_orbita",
+   "line": "linha_mercurio"
+  },
+  {
+   "a": "mercurio_orbita",
+   "b": "mercurio_caloris_p0",
+   "line": "descida_mercurio_caloris"
+  },
+  {
+   "a": "mercurio_caloris_p0",
+   "b": "mercurio_caloris_p1",
+   "line": "descida_mercurio_caloris"
+  },
+  {
+   "a": "mercurio_caloris_p1",
+   "b": "mercurio_caloris",
+   "line": "descida_mercurio_caloris"
+  },
+  {
+   "a": "mercurio_orbita",
+   "b": "mercurio_prokofiev_p0",
+   "line": "descida_mercurio_prokofiev"
+  },
+  {
+   "a": "mercurio_prokofiev_p0",
+   "b": "mercurio_prokofiev_p1",
+   "line": "descida_mercurio_prokofiev"
+  },
+  {
+   "a": "mercurio_prokofiev_p1",
+   "b": "mercurio_prokofiev",
+   "line": "descida_mercurio_prokofiev"
+  },
+  {
+   "a": "terra_vizinhanca",
+   "b": "apofis_encontro",
+   "line": "ramal_apofis"
+  },
+  {
+   "a": "apofis_encontro",
+   "b": "apofis",
+   "line": "ramal_apofis"
+  },
+  {
+   "a": "terra_vizinhanca",
+   "b": "bennu_encontro",
+   "line": "ramal_bennu"
+  },
+  {
+   "a": "bennu_encontro",
+   "b": "bennu",
+   "line": "ramal_bennu"
+  },
+  {
+   "a": "terra_vizinhanca",
+   "b": "ryugu_encontro",
+   "line": "ramal_ryugu"
+  },
+  {
+   "a": "ryugu_encontro",
+   "b": "ryugu",
+   "line": "ramal_ryugu"
+  },
+  {
+   "a": "terra_vizinhanca",
+   "b": "itokawa_encontro",
+   "line": "ramal_itokawa"
+  },
+  {
+   "a": "itokawa_encontro",
+   "b": "itokawa",
+   "line": "ramal_itokawa"
+  },
+  {
+   "a": "terra_vizinhanca",
+   "b": "nereu_encontro",
+   "line": "ramal_nereu"
+  },
+  {
+   "a": "nereu_encontro",
+   "b": "nereu",
+   "line": "ramal_nereu"
+  },
+  {
+   "a": "terra_vizinhanca",
+   "b": "eros_encontro_q1",
+   "line": "ramal_eros"
+  },
+  {
+   "a": "eros_encontro_q1",
+   "b": "eros_encontro_q2",
+   "line": "ramal_eros"
+  },
+  {
+   "a": "eros_encontro_q2",
+   "b": "eros",
+   "line": "ramal_eros"
+  },
+  {
+   "a": "terra_injecao",
+   "b": "cruz_int",
+   "line": "linha_cinturao"
+  },
+  {
+   "a": "cruz_int",
+   "b": "chegada_int",
+   "line": "ramal_int"
+  },
+  {
+   "a": "chegada_int",
+   "b": "cinturao_int",
+   "line": "ramal_int"
+  },
+  {
+   "a": "marte_captura",
+   "b": "cinturao_int",
+   "line": "linha_marte_cinturao"
+  },
+  {
+   "a": "cinturao_int",
+   "b": "vesta_encontro",
+   "line": "ramal_vesta"
+  },
+  {
+   "a": "vesta_encontro",
+   "b": "vesta",
+   "line": "ramal_vesta"
+  },
+  {
+   "a": "cinturao_int",
+   "b": "lutecia_encontro",
+   "line": "ramal_lutecia"
+  },
+  {
+   "a": "lutecia_encontro",
+   "b": "lutecia",
+   "line": "ramal_lutecia"
+  },
+  {
+   "a": "cinturao_int",
+   "b": "hebe_encontro",
+   "line": "ramal_hebe"
+  },
+  {
+   "a": "hebe_encontro",
+   "b": "hebe",
+   "line": "ramal_hebe"
+  },
+  {
+   "a": "cruz_int",
+   "b": "cruz_med",
+   "line": "linha_cinturao"
+  },
+  {
+   "a": "cruz_med",
+   "b": "chegada_med",
+   "line": "ramal_med"
+  },
+  {
+   "a": "chegada_med",
+   "b": "cinturao_med",
+   "line": "ramal_med"
+  },
+  {
+   "a": "cinturao_int",
+   "b": "cinturao_med",
+   "line": "linha_marte_cinturao"
+  },
+  {
+   "a": "cinturao_med",
+   "b": "ceres_encontro",
+   "line": "ramal_ceres"
+  },
+  {
+   "a": "ceres_encontro",
+   "b": "ceres_p0",
+   "line": "ramal_ceres"
+  },
+  {
+   "a": "ceres_p0",
+   "b": "ceres",
+   "line": "ramal_ceres"
+  },
+  {
+   "a": "cinturao_med",
+   "b": "palas_encontro_q1",
+   "line": "ramal_palas"
+  },
+  {
+   "a": "palas_encontro_q1",
+   "b": "palas_encontro_q2",
+   "line": "ramal_palas"
+  },
+  {
+   "a": "palas_encontro_q2",
+   "b": "palas_encontro_q3",
+   "line": "ramal_palas"
+  },
+  {
+   "a": "palas_encontro_q3",
+   "b": "palas",
+   "line": "ramal_palas"
+  },
+  {
+   "a": "cinturao_med",
+   "b": "juno_encontro",
+   "line": "ramal_juno"
+  },
+  {
+   "a": "juno_encontro",
+   "b": "juno",
+   "line": "ramal_juno"
+  },
+  {
+   "a": "cinturao_med",
+   "b": "psique_encontro",
+   "line": "ramal_psique"
+  },
+  {
+   "a": "psique_encontro",
+   "b": "psique",
+   "line": "ramal_psique"
+  },
+  {
+   "a": "cruz_med",
+   "b": "cruz_ext",
+   "line": "linha_cinturao"
+  },
+  {
+   "a": "cruz_ext",
+   "b": "chegada_ext",
+   "line": "ramal_ext"
+  },
+  {
+   "a": "chegada_ext",
+   "b": "cinturao_ext",
+   "line": "ramal_ext"
+  },
+  {
+   "a": "cinturao_med",
+   "b": "cinturao_ext",
+   "line": "linha_marte_cinturao"
+  },
+  {
+   "a": "cinturao_ext",
+   "b": "higia_encontro",
+   "line": "ramal_higia"
+  },
+  {
+   "a": "higia_encontro",
+   "b": "higia",
+   "line": "ramal_higia"
+  },
+  {
+   "a": "cinturao_ext",
+   "b": "temis_encontro",
+   "line": "ramal_temis"
+  },
+  {
+   "a": "temis_encontro",
+   "b": "temis",
+   "line": "ramal_temis"
+  },
+  {
+   "a": "cruz_ext",
+   "b": "rumo_jupiter",
+   "line": "linha_cinturao"
+  }
+ ],
+ "validation": [
+  {
+   "origem": "terra_leo",
+   "destino": "terra_vizinhanca",
+   "dv_kms": 3.2,
+   "queimas_fisicas": 1.28,
+   "queimas_mapa": 1.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "lua_l1",
+   "dv_kms": 3.74,
+   "queimas_fisicas": 1.49,
+   "queimas_mapa": 1.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "lua_orbita",
+   "dv_kms": 3.93,
+   "queimas_fisicas": 1.57,
+   "queimas_mapa": 2.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "itokawa",
+   "dv_kms": 4.7,
+   "queimas_fisicas": 1.88,
+   "queimas_mapa": 2.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "nereu",
+   "dv_kms": 5.01,
+   "queimas_fisicas": 2.01,
+   "queimas_mapa": 2.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "ryugu",
+   "dv_kms": 5.28,
+   "queimas_fisicas": 2.11,
+   "queimas_mapa": 2.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "bennu",
+   "dv_kms": 5.46,
+   "queimas_fisicas": 2.18,
+   "queimas_mapa": 2.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "fobos",
+   "dv_kms": 5.47,
+   "queimas_fisicas": 2.19,
+   "queimas_mapa": 2.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "deimos",
+   "dv_kms": 5.51,
+   "queimas_fisicas": 2.2,
+   "queimas_mapa": 2.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "marte_orbita",
+   "dv_kms": 5.69,
+   "queimas_fisicas": 2.28,
+   "queimas_mapa": 2.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "lua_shackleton",
+   "dv_kms": 5.73,
+   "queimas_fisicas": 2.29,
+   "queimas_mapa": 2.5
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "lua_tranquilidade",
+   "dv_kms": 5.73,
+   "queimas_fisicas": 2.29,
+   "queimas_mapa": 2.5
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "lutecia",
+   "dv_kms": 5.96,
+   "queimas_fisicas": 2.39,
+   "queimas_mapa": 3.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "apofis",
+   "dv_kms": 6.08,
+   "queimas_fisicas": 2.43,
+   "queimas_mapa": 2.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "vesta",
+   "dv_kms": 6.45,
+   "queimas_fisicas": 2.58,
+   "queimas_mapa": 3.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "eros",
+   "dv_kms": 6.74,
+   "queimas_fisicas": 2.7,
+   "queimas_mapa": 3.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "venus_orbita",
+   "dv_kms": 6.8,
+   "queimas_fisicas": 2.72,
+   "queimas_mapa": 3.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "psique",
+   "dv_kms": 7.24,
+   "queimas_fisicas": 2.89,
+   "queimas_mapa": 3.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "juno",
+   "dv_kms": 7.53,
+   "queimas_fisicas": 3.01,
+   "queimas_mapa": 3.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "temis",
+   "dv_kms": 7.62,
+   "queimas_fisicas": 3.05,
+   "queimas_mapa": 3.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "hebe",
+   "dv_kms": 7.65,
+   "queimas_fisicas": 3.06,
+   "queimas_mapa": 3.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "higia",
+   "dv_kms": 7.77,
+   "queimas_fisicas": 3.11,
+   "queimas_mapa": 3.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "ceres",
+   "dv_kms": 8.25,
+   "queimas_fisicas": 3.3,
+   "queimas_mapa": 3.5
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "marte_arcadia",
+   "dv_kms": 9.46,
+   "queimas_fisicas": 3.78,
+   "queimas_mapa": 4.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "marte_valles",
+   "dv_kms": 9.46,
+   "queimas_fisicas": 3.78,
+   "queimas_mapa": 4.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "marte_boreal",
+   "dv_kms": 9.46,
+   "queimas_fisicas": 3.78,
+   "queimas_mapa": 4.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "mercurio_orbita",
+   "dv_kms": 13.1,
+   "queimas_fisicas": 5.24,
+   "queimas_mapa": 5.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "palas",
+   "dv_kms": 13.11,
+   "queimas_fisicas": 5.24,
+   "queimas_mapa": 5.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "venus_aerostato",
+   "dv_kms": 15.03,
+   "queimas_fisicas": 6.01,
+   "queimas_mapa": 6.0
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "mercurio_caloris",
+   "dv_kms": 16.28,
+   "queimas_fisicas": 6.51,
+   "queimas_mapa": 6.5
+  },
+  {
+   "origem": "terra_leo",
+   "destino": "mercurio_prokofiev",
+   "dv_kms": 16.28,
+   "queimas_fisicas": 6.51,
+   "queimas_mapa": 6.5
+  },
+  {
+   "origem": "marte_orbita",
+   "destino": "lutecia",
+   "dv_kms": 4.47,
+   "queimas_fisicas": 1.79,
+   "queimas_mapa": 2.0
+  },
+  {
+   "origem": "marte_orbita",
+   "destino": "vesta",
+   "dv_kms": 4.95,
+   "queimas_fisicas": 1.98,
+   "queimas_mapa": 2.0
+  },
+  {
+   "origem": "marte_orbita",
+   "destino": "psique",
+   "dv_kms": 5.74,
+   "queimas_fisicas": 2.3,
+   "queimas_mapa": 2.0
+  },
+  {
+   "origem": "marte_orbita",
+   "destino": "juno",
+   "dv_kms": 6.04,
+   "queimas_fisicas": 2.41,
+   "queimas_mapa": 2.0
+  },
+  {
+   "origem": "marte_orbita",
+   "destino": "temis",
+   "dv_kms": 6.13,
+   "queimas_fisicas": 2.45,
+   "queimas_mapa": 2.0
+  },
+  {
+   "origem": "marte_orbita",
+   "destino": "hebe",
+   "dv_kms": 6.16,
+   "queimas_fisicas": 2.46,
+   "queimas_mapa": 2.0
+  },
+  {
+   "origem": "marte_orbita",
+   "destino": "higia",
+   "dv_kms": 6.27,
+   "queimas_fisicas": 2.51,
+   "queimas_mapa": 2.0
+  },
+  {
+   "origem": "marte_orbita",
+   "destino": "ceres",
+   "dv_kms": 6.75,
+   "queimas_fisicas": 2.7,
+   "queimas_mapa": 2.5
+  },
+  {
+   "origem": "marte_orbita",
+   "destino": "palas",
+   "dv_kms": 11.61,
+   "queimas_fisicas": 4.65,
+   "queimas_mapa": 4.0
+  }
+ ]
+}

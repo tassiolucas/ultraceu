@@ -1,0 +1,9 @@
+# Godot 4
+.godot/
+*.translation
+# Sistema
+.DS_Store
+Thumbs.db
+__pycache__/
+# Build web
+build/
