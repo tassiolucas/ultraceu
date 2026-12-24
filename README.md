@@ -8,13 +8,13 @@
 
 [![testes e página](https://github.com/tassiolucas/ultraceu/actions/workflows/pagina.yml/badge.svg)](https://github.com/tassiolucas/ultraceu/actions/workflows/pagina.yml)
 ![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)
-![versão 0.1](https://img.shields.io/badge/vers%C3%A3o-0.1-7df9c4)
+![versão 0.2](https://img.shields.io/badge/vers%C3%A3o-0.2-7df9c4)
 
 ### [▶ Jogar no navegador](https://tassiolucas.github.io/ultraceu/)
 
 </div>
 
-Esta é a versão 0.1, o protótipo de voo: uma nave, um mapa do sistema interno e as regras de movimento. A página funciona melhor no computador, com mouse e tela larga; ainda não há suporte a toque.
+Esta é a versão 0.2: a Corrida a Marte guiada, o hangar em cartões e as regras de voo sobre um mapa do sistema interno. A página funciona melhor no computador, com mouse e tela larga; ainda não há suporte a toque.
 
 ![Protótipo de voo](docs/captura.png)
 
@@ -27,7 +27,7 @@ Esta é a versão 0.1, o protótipo de voo: uma nave, um mapa do sistema interno
 - **Explicação de recusa**: clicar num destino fora de alcance diz o que falta (queimas, combustível ou empuxo).
 - **Turno**: renda, lançamento de patentes à base, montagem da nave, abastecimento, passagem de ano.
 - **Salvar e carregar**, com semente de dados gravada.
-- **375 verificações automáticas** das regras, sem interface.
+- **386 verificações automáticas** das regras, sem interface.
 
 ## Como abrir
 
@@ -35,16 +35,13 @@ Esta é a versão 0.1, o protótipo de voo: uma nave, um mapa do sistema interno
 2. Abra o Godot, clique em **Importar** e escolha o `project.godot` desta pasta.
 3. Aperte F5.
 
-## Como jogar o protótipo
+## Como jogar
 
-1. A nave começa na órbita baixa da Terra, só com a cápsula tripulada e sem combustível.
-2. Clique em **+1 tanque** algumas vezes: cada tanque custa 1 de água da base.
-3. Os espaços com anel verde estão ao alcance neste ano. O número ao lado é o combustível gasto, em passos.
-4. Clique num destino para ver as rotas e aperte **Voar**. Destinos fora de alcance mostram o motivo.
-5. **Encerrar ano** libera a nave para voar de novo.
-6. Para trocar de motor, passe módulos entre a base e a nave e escolha o propulsor na lista.
+O jogo abre na **Corrida a Marte**, uma missão guiada de cinco passos: abastecer, escolher o destino, voar, passar o ano e descer à superfície. O cartão da esquerda diz o que fazer e por quê; o botão ou o espaço do mapa a usar fica destacado em amarelo.
 
-Arrastar move o mapa; a roda do mouse aproxima.
+- **Hangar** (barra de cima): monta a nave com cartões de tecnologia.
+- **Ir para o voo livre**: mesma nave e mesmo mapa, sem roteiro.
+- Arrastar move o mapa; a roda do mouse aproxima.
 
 ## Testes
 

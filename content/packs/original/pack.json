@@ -2,20 +2,80 @@
  "id": "original",
  "name": "Ultracéu — pacote original",
  "version": "0.1.0",
- "files": {"map": "map.json", "techs": "techs.json"},
+ "files": {
+  "map": "map.json",
+  "techs": "techs.json"
+ },
  "rules": {
   "burn_kms": 2.5,
   "mass_unit_t": 40,
   "step_ratio": 1.0645,
-  "steps_per_tank": [11, 6, 5, 4, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  "steps_per_tank": [
+   11,
+   6,
+   5,
+   4,
+   3,
+   2,
+   2,
+   2,
+   2,
+   2,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
   "max_wet_mass": 32,
   "max_dry_mass": 23,
   "weight_classes": [
-   {"id": "pluma", "name": "Pluma", "max_wet": 2, "thrust": 2},
-   {"id": "sonda", "name": "Sonda", "max_wet": 4, "thrust": 1},
-   {"id": "batedor", "name": "Batedor", "max_wet": 8, "thrust": 0},
-   {"id": "cargueiro", "name": "Cargueiro", "max_wet": 16, "thrust": -1},
-   {"id": "rebocador", "name": "Rebocador", "max_wet": 32, "thrust": -2}
+   {
+    "id": "pluma",
+    "name": "Pluma",
+    "max_wet": 2,
+    "thrust": 2
+   },
+   {
+    "id": "sonda",
+    "name": "Sonda",
+    "max_wet": 4,
+    "thrust": 1
+   },
+   {
+    "id": "batedor",
+    "name": "Batedor",
+    "max_wet": 8,
+    "thrust": 0
+   },
+   {
+    "id": "cargueiro",
+    "name": "Cargueiro",
+    "max_wet": 16,
+    "thrust": -1
+   },
+   {
+    "id": "rebocador",
+    "name": "Rebocador",
+    "max_wet": 32,
+    "thrust": -2
+   }
   ],
   "pivot_burns": 2,
   "hazard_fail_on": 1,
@@ -27,10 +87,106 @@
    "name": "Voo livre",
    "player": "Consórcio Aurora",
    "water": 24,
-   "ship": ["capsula_criogenica"],
+   "ship": [
+    "capsula_criogenica"
+   ],
    "ship_tanks": 0,
-   "base": ["motor_nuclear_termico", "propulsor_hall", "painel_fotovoltaico", "vela_fotonica", "robo_minerador"],
-   "hand": ["motor_ionico", "gerador_nuclear", "refinaria_isru"]
+   "base": [
+    "motor_nuclear_termico",
+    "propulsor_hall",
+    "painel_fotovoltaico",
+    "vela_fotonica",
+    "robo_minerador"
+   ],
+   "hand": [
+    "motor_ionico",
+    "gerador_nuclear",
+    "refinaria_isru"
+   ]
+  },
+  "corrida_marte": {
+   "name": "Corrida a Marte",
+   "player": "Consórcio Aurora",
+   "water": 24,
+   "ship": [
+    "capsula_criogenica"
+   ],
+   "ship_tanks": 0,
+   "base": [
+    "motor_nuclear_termico",
+    "propulsor_hall",
+    "painel_fotovoltaico"
+   ],
+   "hand": [
+    "vela_fotonica",
+    "motor_ionico",
+    "gerador_nuclear",
+    "robo_minerador",
+    "refinaria_isru"
+   ],
+   "mission": {
+    "title": "Corrida a Marte",
+    "goal": "Pouse uma tripulação em Marte no menor número de anos.",
+    "steps": [
+     {
+      "title": "Abasteça a nave",
+      "text": "Aperte [b]+1 tanque[/b] quatro vezes.",
+      "why": "Água é o dinheiro e também o combustível. Cada tanque sai da sua reserva na base.",
+      "done": {
+       "type": "fuel",
+       "min": 26
+      },
+      "hint_button": "fuel"
+     },
+     {
+      "title": "Escolha o destino",
+      "text": "No mapa, clique na [b]Órbita baixa de Marte[/b], o círculo com o anel amarelo.",
+      "why": "Os anéis verdes mostram até onde a nave chega neste ano com o combustível que tem.",
+      "done": {
+       "type": "select",
+       "nodes": [
+        "marte_orbita"
+       ]
+      },
+      "hint_node": "marte_orbita"
+     },
+     {
+      "title": "Voe até Marte",
+      "text": "No painel da direita, aperte [b]Rota segura[/b].",
+      "why": "São duas queimas: uma para sair da Terra e outra para frear em Marte. Cada queima gasta 9 passos de combustível desta nave.",
+      "done": {
+       "type": "at",
+       "nodes": [
+        "marte_orbita",
+        "marte_orbita_alta"
+       ]
+      },
+      "hint_button": "fly1"
+     },
+     {
+      "title": "Passe o ano",
+      "text": "Aperte [b]Encerrar ano[/b], lá em cima.",
+      "why": "Cada nave voa uma vez por ano. Um turno do jogo vale um ano.",
+      "done": {
+       "type": "year",
+       "min": 2
+      },
+      "hint_button": "end"
+     },
+     {
+      "title": "Desça à superfície",
+      "text": "Clique em [b]Valles Marineris[/b], marque [b]Margem de segurança[/b] e aperte [b]Voar[/b].",
+      "why": "A atmosfera freia a nave de graça, mas rola um dado: com 1, a nave se perde. A margem de segurança custa 4 de água e dispensa o dado.",
+      "done": {
+       "type": "site",
+       "body": "Marte"
+      },
+      "hint_node": "marte_valles"
+     }
+    ],
+    "win": "A tripulação está em Marte. Para voltar seria preciso empuxo maior que a gravidade 10 e mais 18 passos de combustível: é para isso que servirá a água do próprio planeta.",
+    "lost": "A nave se perdeu. Aperte [b]Recomeçar[/b] e tente de novo; desta vez, use a margem de segurança."
+   }
   }
  }
 }

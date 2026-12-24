@@ -7,6 +7,7 @@ const PACK := "res://content/packs/original"
 var _count := 0
 var _fails := 0
 var _group := ""
+var _scenario := "voo_livre"
 
 
 ## Dados com resultados marcados; quando a fila acaba, tira 6.
@@ -29,6 +30,7 @@ func _init() -> void:
 	_test_small_map(db)
 	_test_dice(db)
 	_test_turn(db)
+	_test_mission(db)
 	print("%d verificações, %d falhas" % [_count, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -281,7 +283,7 @@ func _test_small_map(real: ContentDB) -> void:
 
 # ------------------------------------------------------------------ dados
 func _fresh(db: ContentDB, tanks: int) -> GameState:
-	var state: GameState = GameRules.new_game(db, "voo_livre", 7)
+	var state: GameState = GameRules.new_game(db, _scenario, 7)
 	if tanks > 0:
 		GameRules.load_fuel(db, state, state.players[0].ship(), tanks)
 	return state
@@ -378,3 +380,38 @@ func _test_turn(db: ContentDB) -> void:
 	var saved: String = JSON.stringify(state.to_dict())
 	var again: String = JSON.stringify(GameState.from_dict(JSON.parse_string(saved)).to_dict())
 	eq(again, saved, "salvar e carregar devolve o mesmo estado")
+
+
+# ------------------------------------------------------------------ missão guiada
+func _test_mission(db: ContentDB) -> void:
+	_group = "missão"
+	_scenario = "corrida_marte"
+	var state: GameState = _fresh(db, 0)
+	_scenario = "voo_livre"
+	var steps: Array = Mission.steps(db, state.scenario)
+	eq(steps.size(), 5, "a Corrida a Marte tem 5 passos")
+	var ship: StackState = state.players[0].ship()
+	Mission.advance(db, state, "")
+	eq(state.mission_step, 0, "começa no primeiro passo")
+	GameRules.load_fuel(db, state, ship, 4)
+	Mission.advance(db, state, "")
+	eq(state.mission_step, 1, "abastecer 4 tanques cumpre o passo 1")
+	Mission.advance(db, state, "marte_orbita")
+	eq(state.mission_step, 2, "selecionar a órbita de Marte cumpre o passo 2")
+	var rng := ScriptedRng.new()
+	rng.queue = [6]
+	var routes: Array[Flight.Leg] = best(db, ship, "marte_orbita")
+	eq(routes.size(), 2, "o passo 3 oferece rota econômica e rota segura")
+	Flight.fly(db, state, ship, 0, false, routes[1], rng)
+	Mission.advance(db, state, "")
+	eq(state.mission_step, 3, "chegar à órbita de Marte cumpre o passo 3")
+	GameRules.end_turn(db, state)
+	Mission.advance(db, state, "")
+	eq(state.mission_step, 4, "encerrar o ano cumpre o passo 4")
+	var down: Array[Flight.Leg] = best(db, ship, "marte_valles")
+	check(down.size() >= 1 and down[0].spent() == 0 and down[0].risks == 1, "a descida é por aerofrenagem, sem combustível")
+	Flight.fly(db, state, ship, 0, false, down[0], rng, true)
+	Mission.advance(db, state, "")
+	eq(state.mission_step, 5, "pousar em Marte encerra a missão")
+	eq(state.players[0].water, 16, "24 de água, menos 4 tanques e 4 da margem de segurança")
+	check(not Mission.lost(state), "a nave está inteira")

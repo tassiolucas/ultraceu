@@ -14,9 +14,18 @@ Atualizado em 24/12/2026.
 
 - Gerador de mapa em Python: 97 espaços, 106 trechos, 25 sítios; pior erro contra a física 0,65 queima.
 - Núcleo de regras de voo e de turno em `core/`, sem dependência de cena.
-- 375 verificações em `tests/run_tests.gd`, todas passando no Godot 4.8 headless.
+- 386 verificações em `tests/run_tests.gd`, todas passando no Godot 4.8 headless.
 - Cena jogável: mapa, painel da nave, prévia de rota, explicação de recusa, diário, salvar e carregar.
 - Fluxo conferido na cena real: abastecer, voar com dados, perder a nave, salvar, carregar.
+
+## Feito (v0.2, 24/12)
+
+- Corrida a Marte: missão guiada de cinco passos, com destaque do que clicar, vitória e aviso de nave perdida.
+- Interface refeita: barra de cima, cartão de missão, cartão da nave com barra de combustível, destino só quando há seleção.
+- Hangar: montagem da nave e lançamento de patentes em cartões.
+- Pano de fundo do mapa: Sol, órbitas, estrelas e discos dos mundos.
+- Publicação automática em https://tassiolucas.github.io/ultraceu/.
+- O que falta em relação ao jogo de mesa está nas issues do repositório.
 
 ## Limites conhecidos
 

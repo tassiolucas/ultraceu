@@ -30,6 +30,10 @@ var selected: String = ""
 var ship_node: String = ""
 var base_node: String = ""
 var camera: Camera2D
+var hint_node: String = ""   # espaço que a missão manda clicar
+
+var _time := 0.0
+var _stars: Array[Vector3] = []
 
 var _font: Font
 var _dragging := false
@@ -44,6 +48,16 @@ func _ready() -> void:
 	camera.zoom = Vector2(0.82, 0.82)
 	add_child(camera)
 	camera.make_current()
+	var r := RandomNumberGenerator.new()
+	r.seed = 7
+	for i in 700:
+		_stars.append(Vector3(r.randf_range(-17.0, 21.0) * UNIT, r.randf_range(-5.0, 12.0) * UNIT, r.randf()))
+
+
+func _process(delta: float) -> void:
+	if hint_node != "":
+		_time += delta
+		queue_redraw()
 
 
 func pos_of(id: String) -> Vector2:
@@ -115,6 +129,7 @@ func _draw() -> void:
 	if db == null:
 		return
 	var g: MapGraph = db.map
+	_draw_backdrop(g)
 	for banner: Dictionary in g.meta.get("banners", []):
 		var bp: Array = banner["pos"]
 		_text(Vector2(float(bp[0]), float(bp[1])) * UNIT, str(banner["text"]), 24, Color(1, 1, 1, 0.17), 420.0)
@@ -191,6 +206,10 @@ func _draw_node(n: Dictionary) -> void:
 			_draw_site(p, n["site"])
 		_:
 			draw_circle(p, 5.0, COL_LINE.lightened(0.3))
+	if id == hint_node:
+		var pulse: float = 27.0 + 4.0 * sin(_time * 5.0)
+		draw_arc(p, pulse, 0.0, TAU, 40, Color("faf089"), 3.5, true)
+		draw_arc(p, pulse + 7.0, 0.0, TAU, 40, Color(0.98, 0.94, 0.54, 0.35), 2.0, true)
 	var labeled: bool = id == _hover or id == selected or camera.zoom.x >= 1.4
 	if not labeled and kind in ALWAYS_LABELED:
 		labeled = camera.zoom.x >= 0.62 or kind == "polo" or kind == "orbita"
@@ -199,6 +218,30 @@ func _draw_node(n: Dictionary) -> void:
 	if reach.has(id):
 		var leg: Flight.Leg = reach[id]
 		draw_string(_font, p + Vector2(15, -12), str(leg.spent()), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, COL_ROUTE)
+
+
+## Céu, Sol, órbitas e os discos dos mundos: é cenário, não entra nas regras.
+func _draw_backdrop(g: MapGraph) -> void:
+	for s in _stars:
+		draw_circle(Vector2(s.x, s.y), 0.8 + s.z * 1.3, Color(1, 1, 1, 0.12 + s.z * 0.4))
+	if g.meta.has("sun"):
+		var sp: Array = g.meta["sun"]
+		var sun: Vector2 = Vector2(float(sp[0]), float(sp[1])) * UNIT
+		for k in 6:
+			draw_circle(sun, (3.3 - float(k) * 0.45) * UNIT, Color(1.0, 0.75, 0.3, 0.035 + float(k) * 0.02))
+		draw_circle(sun, 0.9 * UNIT, Color("fbd38d"))
+		for radius: float in g.meta.get("orbits", []):
+			draw_arc(sun, radius * UNIT, -0.62, 0.62, 96, Color(0.6, 0.75, 1.0, 0.13), 1.5, true)
+	for disc: Dictionary in g.meta.get("discs", []):
+		var dp: Array = disc["pos"]
+		var c: Vector2 = Vector2(float(dp[0]), float(dp[1])) * UNIT
+		var rad: float = float(disc["r"]) * UNIT
+		var col := Color(str(disc["color"]))
+		draw_circle(c, rad + 10.0, Color(Color(str(disc["glow"])), 0.10))
+		draw_circle(c, rad, col.darkened(0.45))
+		draw_circle(c - Vector2(rad * 0.10, rad * 0.10), rad * 0.9, col.darkened(0.2))
+		draw_circle(c - Vector2(rad * 0.22, rad * 0.22), rad * 0.68, col)
+		draw_arc(c, rad, PI * 1.05, PI * 1.75, 48, Color(Color(str(disc["glow"])), 0.6), 2.0, true)
 
 
 func _draw_site(p: Vector2, site: Dictionary) -> void:

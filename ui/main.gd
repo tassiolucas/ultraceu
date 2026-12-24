@@ -1,11 +1,16 @@
 extends Node2D
-## Protótipo de voo: mapa, painel da nave, rota em prévia e diário de bordo.
+## Cena principal: mapa, missão guiada, painel da nave, destino e hangar.
 ## A cena só mostra e pede; toda regra mora em core/.
 
 const PACK_DIR := "res://content/packs/original"
+const SAVE_PATH := "user://ultraceu.json"
 const COL_WARN := "f6ad55"
-const COL_OK := "7df9c4"
-const SAVE_PATH := "user://ultraceu_voo_livre.json"
+const DIM := Color("8a99b3")
+const TYPE_COLORS := {
+	"tripulacao": Color("63b3ed"), "propulsor": Color("f6ad55"),
+	"gerador": Color("68d391"), "carga": Color("a0aec0"),
+}
+const TYPE_NAMES := {"tripulacao": "TRIPULAÇÃO", "propulsor": "PROPULSOR", "gerador": "GERADOR", "carga": "CARGA"}
 
 var db: ContentDB
 var state: GameState
@@ -14,134 +19,229 @@ var map_view: MapView
 var plan: Dictionary = {}
 var options: Array[Flight.Leg] = []
 var selected: String = ""
+var show_math: bool = false
 
 var hud: CanvasLayer
-var lbl_top: Label
+var lbl_status: Label
 var lbl_hover: Label
+var mission_card: PanelContainer
+var lbl_mission: Label
+var lbl_step_title: Label
+var txt_step: RichTextLabel
+var lbl_ship: Label
+var fuel_bar: ProgressBar
 var txt_ship: RichTextLabel
-var txt_dest: RichTextLabel
-var txt_log: RichTextLabel
 var opt_thruster: OptionButton
 var chk_afterburn: CheckBox
+var dest_card: PanelContainer
+var txt_dest: RichTextLabel
 var chk_safety: CheckBox
-var btn_income: Button
-var btn_fly: Array[Button] = []
-var list_ship: ItemList
-var list_base: ItemList
-var list_hand: ItemList
+var txt_log: RichTextLabel
+var hangar: PanelContainer
+var hangar_cols: Array[VBoxContainer] = []
+var btns: Dictionary = {}
 
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(MapView.COL_BG)
 	db = ContentDB.load_pack(PACK_DIR)
-	var seed_value: int = randi()
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--seed="):
-			seed_value = int(arg.trim_prefix("--seed="))
-	state = GameRules.new_game(db, "voo_livre", seed_value)
-	rng = SeededRng.new(state.seed_value)
 	map_view = MapView.new()
 	map_view.db = db
 	add_child(map_view)
 	map_view.node_clicked.connect(_on_node_clicked)
 	map_view.node_hovered.connect(_on_node_hovered)
 	_build_hud()
-	_log("Ano 1. A nave está na órbita baixa da Terra, sem combustível.")
-	_log("Abasteça, escolha um destino destacado no mapa e voe.")
-	_refresh()
+	var seed_value: int = randi()
+	var scenario := "corrida_marte"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--seed="):
+			seed_value = int(arg.trim_prefix("--seed="))
+		elif arg.begins_with("--scenario="):
+			scenario = arg.trim_prefix("--scenario=")
+	_new_game(scenario, seed_value)
 	_apply_cli()
 
 
-# ------------------------------------------------------------------ interface
+func _new_game(scenario: String, seed_value: int) -> void:
+	state = GameRules.new_game(db, scenario, seed_value)
+	rng = SeededRng.new(seed_value)
+	selected = ""
+	txt_log.clear()
+	_log("Ano 1. Nave na órbita baixa da Terra.")
+	(btns["mode"] as Button).text = "Ir para o voo livre" if scenario == "corrida_marte" else "Ir para a Corrida a Marte"
+	_refresh()
+
+
+# ------------------------------------------------------------------ montagem da interface
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
 	add_child(hud)
-	var left: VBoxContainer = _panel(Control.PRESET_LEFT_WIDE, 330.0)
-	left.add_child(_label("ULTRACÉU", 24, Color.WHITE))
-	left.add_child(_label("protótipo de voo 0.1 · pacote original", 11, Color("718096")))
-	lbl_top = _label("", 14, Color.WHITE)
-	left.add_child(lbl_top)
-	var ops := HBoxContainer.new()
-	btn_income = _button("Renda (+1 água)", _on_income)
-	ops.add_child(btn_income)
-	ops.add_child(_button("Encerrar ano", _on_end_year))
-	left.add_child(ops)
-	var files := HBoxContainer.new()
-	files.add_child(_button("Salvar", _on_save))
-	files.add_child(_button("Carregar", _on_load_game))
-	left.add_child(files)
-	left.add_child(HSeparator.new())
 
-	left.add_child(_label("NAVE", 12, Color("a0aec0")))
-	txt_ship = _rich(150.0)
-	left.add_child(txt_ship)
-	opt_thruster = OptionButton.new()
-	opt_thruster.item_selected.connect(func(_i: int) -> void: _refresh())
-	left.add_child(opt_thruster)
-	chk_afterburn = _check("Pós-combustão (+1 de empuxo)")
-	chk_afterburn.toggled.connect(func(_on: bool) -> void: _refresh())
-	left.add_child(chk_afterburn)
+	var top: PanelContainer = _card()
+	hud.add_child(top)
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 10)
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 10)
+	top.add_child(bar)
+	bar.add_child(_label("ULTRACÉU", 20, Color.WHITE))
+	lbl_status = _label("", 16, Color("faf089"))
+	bar.add_child(lbl_status)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(gap)
+	_bar_button(bar, "hangar", "Hangar", _toggle_hangar)
+	_bar_button(bar, "income", "Renda +1 água", _on_income)
+	_bar_button(bar, "end", "Encerrar ano", _on_end_year)
+	_bar_button(bar, "save", "Salvar", _on_save)
+	_bar_button(bar, "load", "Carregar", _on_load_game)
+	_bar_button(bar, "restart", "Recomeçar", func() -> void: _new_game(state.scenario, randi()))
+	_bar_button(bar, "mode", "", _on_mode)
+
+	var left := _column(Control.PRESET_LEFT_WIDE, 10.0, 370.0)
+	mission_card = _card()
+	left.add_child(mission_card)
+	var mv := _vbox(mission_card)
+	lbl_mission = _label("", 12, DIM)
+	mv.add_child(lbl_mission)
+	lbl_step_title = _label("", 22, Color.WHITE)
+	mv.add_child(lbl_step_title)
+	txt_step = _rich(15)
+	mv.add_child(txt_step)
+
+	var ship_card: PanelContainer = _card()
+	left.add_child(ship_card)
+	var sv := _vbox(ship_card)
+	lbl_ship = _label("", 12, DIM)
+	sv.add_child(lbl_ship)
+	fuel_bar = ProgressBar.new()
+	fuel_bar.show_percentage = false
+	fuel_bar.max_value = 45
+	fuel_bar.custom_minimum_size = Vector2(0, 14)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("63b3ed")
+	fill.set_corner_radius_all(4)
+	fuel_bar.add_theme_stylebox_override("fill", fill)
+	sv.add_child(fuel_bar)
+	txt_ship = _rich(14)
+	sv.add_child(txt_ship)
 	var fuel := HBoxContainer.new()
-	fuel.add_child(_button("+1 tanque", _on_load))
+	sv.add_child(fuel)
+	btns["fuel"] = _button("+1 tanque", _on_load)
+	fuel.add_child(btns["fuel"])
 	fuel.add_child(_button("−1 tanque", _on_unload))
-	fuel.add_child(_button("Alijar 1 passo", _on_jettison))
-	left.add_child(fuel)
-	left.add_child(HSeparator.new())
+	fuel.add_child(_button("Alijar 1", _on_jettison))
+	opt_thruster = OptionButton.new()
+	opt_thruster.add_theme_font_size_override("font_size", 13)
+	opt_thruster.item_selected.connect(func(_i: int) -> void: _refresh())
+	sv.add_child(opt_thruster)
+	chk_afterburn = _check("Pós-combustão: +1 de empuxo")
+	chk_afterburn.toggled.connect(func(_on: bool) -> void: _refresh())
+	sv.add_child(chk_afterburn)
+	var math := _button("Ver a conta do empuxo", _toggle_math)
+	math.flat = true
+	sv.add_child(math)
 
-	left.add_child(_label("MÓDULOS NA NAVE", 12, Color("a0aec0")))
-	list_ship = _list()
-	left.add_child(list_ship)
-	left.add_child(_button("Passar para a base", _on_to_base))
-	left.add_child(_label("NA BASE", 12, Color("a0aec0")))
-	list_base = _list()
-	left.add_child(list_base)
-	left.add_child(_button("Passar para a nave", _on_to_ship))
-	left.add_child(_label("PATENTES (NA MÃO)", 12, Color("a0aec0")))
-	list_hand = _list()
-	left.add_child(list_hand)
-	left.add_child(_button("Lançar à base (operação)", _on_boost))
-
-	var right: VBoxContainer = _panel(Control.PRESET_RIGHT_WIDE, 340.0)
-	right.add_child(_label("DESTINO", 12, Color("a0aec0")))
-	txt_dest = _rich(330.0)
-	txt_dest.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(txt_dest)
+	var right := _column(Control.PRESET_RIGHT_WIDE, -370.0, -10.0)
+	dest_card = _card()
+	right.add_child(dest_card)
+	var dv := _vbox(dest_card)
+	txt_dest = _rich(14)
+	dv.add_child(txt_dest)
 	chk_safety = _check("Margem de segurança (%d de água por perigo)" % int(db.rules.get("safety_cost", 4)))
-	right.add_child(chk_safety)
+	dv.add_child(chk_safety)
 	for k in 2:
-		var b: Button = _button("", _fly.bind(k))
-		btn_fly.append(b)
-		right.add_child(b)
-	right.add_child(HSeparator.new())
-	right.add_child(_label("DIÁRIO DE BORDO", 12, Color("a0aec0")))
-	txt_log = _rich(220.0)
-	txt_log.scroll_following = true
-	right.add_child(txt_log)
+		var fly_button: Button = _button("", _fly.bind(k))
+		fly_button.custom_minimum_size = Vector2(0, 54)
+		btns["fly%d" % k] = fly_button
+		dv.add_child(fly_button)
 
-	lbl_hover = _label("", 13, Color.WHITE)
+	var log_card: PanelContainer = _card()
+	log_card.custom_minimum_size = Vector2(360, 150)
+	hud.add_child(log_card)
+	log_card.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 10)
+	log_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	log_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var lv := _vbox(log_card)
+	lv.add_child(_label("DIÁRIO DE BORDO", 12, DIM))
+	txt_log = RichTextLabel.new()
+	txt_log.bbcode_enabled = true
+	txt_log.scroll_following = true
+	txt_log.custom_minimum_size = Vector2(0, 110)
+	txt_log.add_theme_font_size_override("normal_font_size", 12)
+	lv.add_child(txt_log)
+
+	lbl_hover = _label("", 14, Color.WHITE)
+	hud.add_child(lbl_hover)
 	lbl_hover.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 14)
 	lbl_hover.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	lbl_hover.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hud.add_child(lbl_hover)
+	_build_hangar()
 
 
-func _panel(preset: Control.LayoutPreset, width: float) -> VBoxContainer:
+func _build_hangar() -> void:
+	hangar = _card()
+	hangar.visible = false
+	hangar.custom_minimum_size = Vector2(1120, 640)
+	hud.add_child(hangar)
+	hangar.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	var v := _vbox(hangar)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var title := _label("HANGAR · monte a nave com as peças da base; lance patentes para ter mais peças", 15, Color.WHITE)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var close := _button("Fechar", _toggle_hangar)
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	head.add_child(close)
+	var cols := HBoxContainer.new()
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols.add_theme_constant_override("separation", 12)
+	v.add_child(cols)
+	for col_name: String in ["NA NAVE", "NA BASE, em órbita da Terra", "PATENTES, ainda no papel"]:
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cols.add_child(col)
+		col.add_child(_label(col_name, 12, DIM))
+		var scroll := ScrollContainer.new()
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		col.add_child(scroll)
+		var list := VBoxContainer.new()
+		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		list.add_theme_constant_override("separation", 8)
+		scroll.add_child(list)
+		hangar_cols.append(list)
+
+
+func _card() -> PanelContainer:
 	var box := PanelContainer.new()
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.045, 0.065, 0.12, 0.95)
+	style.bg_color = Color(0.045, 0.065, 0.12, 0.94)
 	style.border_color = Color("2d3b55")
 	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
+	style.set_corner_radius_all(10)
 	style.set_content_margin_all(12)
 	box.add_theme_stylebox_override("panel", style)
-	box.custom_minimum_size = Vector2(width, 0)
-	hud.add_child(box)
-	box.set_anchors_and_offsets_preset(preset, Control.PRESET_MODE_MINSIZE, 12)
-	if preset == Control.PRESET_RIGHT_WIDE:
-		box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	return box
+
+
+func _column(preset: Control.LayoutPreset, left: float, right: float) -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", 10)
+	hud.add_child(col)
+	col.set_anchors_preset(preset)
+	col.offset_left = left
+	col.offset_right = right
+	col.offset_top = 70
+	col.offset_bottom = -180
+	return col
+
+
+func _vbox(parent: Control) -> VBoxContainer:
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 5)
-	box.add_child(v)
+	v.add_theme_constant_override("separation", 6)
+	parent.add_child(v)
 	return v
 
 
@@ -157,9 +257,16 @@ func _button(text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.add_theme_font_size_override("font_size", 13)
+	b.add_theme_font_size_override("font_size", 14)
 	b.pressed.connect(action)
 	return b
+
+
+func _bar_button(bar: HBoxContainer, key: String, text: String, action: Callable) -> void:
+	var b := _button(text, action)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_END
+	btns[key] = b
+	bar.add_child(b)
 
 
 func _check(text: String) -> CheckBox:
@@ -169,20 +276,14 @@ func _check(text: String) -> CheckBox:
 	return c
 
 
-func _rich(height: float) -> RichTextLabel:
+func _rich(size: int) -> RichTextLabel:
 	var r := RichTextLabel.new()
 	r.bbcode_enabled = true
-	r.custom_minimum_size = Vector2(0, height)
-	r.add_theme_font_size_override("normal_font_size", 13)
-	r.add_theme_font_size_override("bold_font_size", 13)
+	r.fit_content = true
+	r.custom_minimum_size = Vector2(330, 0)
+	r.add_theme_font_size_override("normal_font_size", size)
+	r.add_theme_font_size_override("bold_font_size", size)
 	return r
-
-
-func _list() -> ItemList:
-	var l := ItemList.new()
-	l.custom_minimum_size = Vector2(0, 74)
-	l.add_theme_font_size_override("font_size", 12)
-	return l
 
 
 # ------------------------------------------------------------------ estado → tela
@@ -210,6 +311,11 @@ func _signed(x: int) -> String:
 	return ("+%d" % x) if x >= 0 else ("−%d" % -x)
 
 
+func _toggle_math() -> void:
+	show_math = not show_math
+	_refresh()
+
+
 func _refresh() -> void:
 	var p: PlayerState = _player()
 	var ship: StackState = _ship()
@@ -217,10 +323,14 @@ func _refresh() -> void:
 	opt_thruster.clear()
 	for i in Flight.thruster_indices(db, ship):
 		var t: Dictionary = db.tech(ship.modules[i].tech_id)
-		opt_thruster.add_item("%s  (%d · %s)" % [t["name"], int(t["thruster"]["thrust"]), _num(float(t["thruster"]["consumption"]))], i)
+		opt_thruster.add_item("Motor: %s" % t["name"], i)
 		if i == keep:
 			opt_thruster.select(opt_thruster.item_count - 1)
 	var idx: int = _thruster_index()
+	opt_thruster.visible = opt_thruster.item_count > 1
+	chk_afterburn.visible = idx >= 0 and int(db.tech(ship.modules[idx].tech_id)["thruster"].get("afterburn", 0)) > 0
+	if not chk_afterburn.visible:
+		chk_afterburn.set_pressed_no_signal(false)
 
 	plan = {}
 	var reach: Dictionary = {}
@@ -235,68 +345,105 @@ func _refresh() -> void:
 	map_view.ship_node = "" if ship.modules.is_empty() else ship.node
 	map_view.base_node = p.base().node
 
-	lbl_top.text = "Ano %d   ·   Água na base: %d   ·   Operação: %s" % [
-		state.year, p.water, "usada" if p.operation_done else "livre"]
-	btn_income.disabled = p.operation_done
-	txt_ship.text = _ship_text(ship, idx)
-	_fill(list_ship, ship.modules)
-	_fill(list_base, p.base().modules)
-	list_hand.clear()
-	for tech_id in p.hand:
-		list_hand.add_item("%s  (massa %d)" % [db.tech_name(tech_id), int(db.tech(tech_id).get("mass", 0))])
+	lbl_status.text = "Ano %d      Água %d" % [state.year, p.water]
+	(btns["income"] as Button).disabled = p.operation_done
+	_show_ship(ship, idx)
 	_show_destination()
+	_show_mission()
+	if hangar.visible:
+		_fill_hangar()
 
 
-func _fill(list: ItemList, modules: Array[ModuleState]) -> void:
-	list.clear()
-	for m in modules:
-		var t: Dictionary = db.tech(m.tech_id)
-		list.add_item("%s  (massa %d · rad %d)" % [t["name"], int(t.get("mass", 0)), int(t.get("rad", 0))])
-
-
-func _ship_text(ship: StackState, idx: int) -> String:
+func _show_ship(ship: StackState, idx: int) -> void:
 	if ship.modules.is_empty():
-		return "A vaga de nave está vazia.\nPasse módulos da base para montar uma."
-	var out: PackedStringArray = []
-	out.append("[b]%s[/b]" % db.map.nodes[ship.node]["name"])
-	var wet: float = Flight.wet_mass(db, ship)
-	out.append("Massa seca %d · úmida %s · %s" % [Flight.dry_mass(db, ship), _num(wet), db.strip.weight_class(wet)["name"]])
-	out.append("Combustível: [b]%d passos[/b] (%s tanques)" % [Flight.fuel_steps(db, ship), _num(Flight.fuel_mass(db, ship))])
+		lbl_ship.text = "NAVE"
+		fuel_bar.value = 0
+		txt_ship.text = "Não há nave montada. Abra o [b]Hangar[/b] e passe um propulsor da base para a nave."
+		return
+	lbl_ship.text = "NAVE · %s" % str(db.map.nodes[ship.node]["name"]).to_upper()
+	var steps: int = Flight.fuel_steps(db, ship)
+	fuel_bar.value = steps
 	if idx < 0:
-		out.append("[color=#%s]Sem propulsor: a nave não voa.[/color]" % COL_WARN)
-		return "\n".join(out)
+		txt_ship.text = "[color=#%s]Sem propulsor: a nave não voa. Abra o Hangar.[/color]" % COL_WARN
+		return
 	var rep: Dictionary = Flight.thrust_report(db, ship, idx, chk_afterburn.button_pressed)
 	if not rep["ok"]:
-		out.append("[color=#%s]%s[/color]" % [COL_WARN, (rep["verdict"] as Verdict).text()])
-		return "\n".join(out)
-	for line: Array in rep["lines"]:
-		out.append("  %s: %s" % [line[0], _signed(int(line[1]))])
-	out.append("Empuxo líquido [b]%d[/b] · consumo [b]%s[/b] por queima" % [int(rep["net"]), _num(float(rep["consumption"]))])
+		txt_ship.text = "[color=#%s]%s[/color]" % [COL_WARN, (rep["verdict"] as Verdict).text()]
+		return
+	var c: float = float(rep["consumption"])
+	var net: int = int(rep["net"])
+	var burns: String = "quantas o empuxo deixar" if c <= 0.0 else str(mini(maxi(net, 0), int(floor(float(steps) / c))))
+	var out: PackedStringArray = []
+	out.append("Combustível: [b]%d passos[/b], o bastante para [b]%s queima(s)[/b]" % [steps, burns])
+	out.append("Empuxo [b]%d[/b] · cada queima gasta [b]%s[/b] passo(s)" % [net, _num(c)])
+	if show_math:
+		out.append("[color=#8a99b3]Massa seca %d, úmida %s." % [Flight.dry_mass(db, ship), _num(Flight.wet_mass(db, ship))])
+		for line: Array in rep["lines"]:
+			out.append("%s: %s" % [line[0], _signed(int(line[1]))])
+		out.append("O empuxo limita as queimas do ano e precisa superar a gravidade do sítio para pousar com motor.[/color]")
 	if ship.moved:
-		out.append("[color=#%s]Já voou neste ano.[/color]" % COL_WARN)
-	elif int(rep["net"]) < 1:
-		out.append("[color=#%s]Abaixo de 1: só segue por inércia.[/color]" % COL_WARN)
-	return "\n".join(out)
+		out.append("[color=#%s]Já voou neste ano. Aperte Encerrar ano.[/color]" % COL_WARN)
+	elif net < 1:
+		out.append("[color=#%s]Empuxo abaixo de 1: só segue por inércia.[/color]" % COL_WARN)
+	txt_ship.text = "\n".join(out)
+
+
+func _show_mission() -> void:
+	Mission.advance(db, state, selected)
+	var m: Dictionary = Mission.data(db, state.scenario)
+	var list: Array = m.get("steps", [])
+	mission_card.visible = not list.is_empty()
+	map_view.hint_node = ""
+	for key: String in btns:
+		(btns[key] as Button).remove_theme_color_override("font_color")
+	if list.is_empty():
+		map_view.queue_redraw()
+		return
+	if Mission.lost(state) and state.mission_step < list.size():
+		lbl_mission.text = "MISSÃO · %s" % str(m["title"]).to_upper()
+		lbl_step_title.text = "Nave perdida"
+		txt_step.text = str(m.get("lost", ""))
+		_hint_button("restart")
+	elif state.mission_step >= list.size():
+		lbl_mission.text = "MISSÃO CUMPRIDA EM %d ANO(S)" % state.year
+		lbl_step_title.text = "Marte!"
+		txt_step.text = str(m.get("win", ""))
+	else:
+		var step: Dictionary = list[state.mission_step]
+		lbl_mission.text = "MISSÃO · %s · PASSO %d DE %d" % [str(m["title"]).to_upper(), state.mission_step + 1, list.size()]
+		lbl_step_title.text = str(step["title"])
+		txt_step.text = "%s\n\n[color=#8a99b3]%s[/color]" % [step["text"], step.get("why", "")]
+		map_view.hint_node = str(step.get("hint_node", ""))
+		var key: String = str(step.get("hint_button", ""))
+		if key == "fly1" and options.size() < 2:
+			key = "fly0"
+		_hint_button(key)
+	map_view.queue_redraw()
+
+
+func _hint_button(key: String) -> void:
+	if btns.has(key):
+		(btns[key] as Button).add_theme_color_override("font_color", Color("faf089"))
 
 
 func _show_destination() -> void:
 	options.clear()
 	map_view.selected = selected
 	map_view.route.clear()
-	for b in btn_fly:
-		b.visible = false
+	for k in 2:
+		(btns["fly%d" % k] as Button).visible = false
+	dest_card.visible = selected != ""
+	chk_safety.visible = false
 	if selected == "":
-		txt_dest.text = "Clique num espaço do mapa.\n\nOs espaços com anel verde estão ao alcance neste ano; o número é o combustível gasto, em passos."
 		map_view.queue_redraw()
 		return
 	var n: Dictionary = db.map.nodes[selected]
 	var out: PackedStringArray = []
-	out.append("[b]%s[/b]" % n["name"])
-	out.append(Texts.kind(str(n["kind"])))
+	out.append("[font_size=19][b]%s[/b][/font_size]" % n["name"])
+	out.append("[color=#8a99b3]%s[/color]" % Texts.kind(str(n["kind"])))
 	if db.map.is_site(selected):
 		var site: Dictionary = n["site"]
-		out.append("Gravidade %d · classe %s · água %d" % [int(site["size"]), site["class"], int(site["water"])])
-	out.append("Zona solar %s" % _signed(int(n["solar"])))
+		out.append("Gravidade [b]%d[/b] · %s · água %d" % [int(site["size"]), site["class"], int(site["water"])])
 	var ship: StackState = _ship()
 	var idx: int = _thruster_index()
 	if selected == ship.node and not ship.modules.is_empty():
@@ -304,43 +451,102 @@ func _show_destination() -> void:
 	elif plan.has("stops") and (plan["stops"] as Dictionary).has(selected):
 		options = Flight.choose(plan["stops"][selected])
 		var names: Array[String] = ["Rota econômica", "Rota segura"]
+		if options.size() == 1:
+			names[0] = "Voar"
 		for k in options.size():
-			out.append("")
-			out.append(_route_text(names[k], options[k]))
-			btn_fly[k].text = "Voar: %s (%d passos)" % [names[k].to_lower(), options[k].spent()]
-			btn_fly[k].visible = true
-		for leg in options[0].path():
-			map_view.route.append(leg.node)
+			var leg: Flight.Leg = options[k]
+			var risk: String = "sem dado de perigo" if leg.risks == 0 else "%d dado(s) de perigo" % leg.risks
+			var b: Button = btns["fly%d" % k]
+			b.text = "%s\n%d passos · %d queima(s) · %s" % [names[k], leg.spent(), leg.burns, risk]
+			b.visible = true
+			chk_safety.visible = chk_safety.visible or leg.risks > 0
+		out.append("")
+		for step in options[0].path():
+			map_view.route.append(step.node)
+			for note: Dictionary in step.notes:
+				out.append("[color=#8a99b3]• %s[/color]" % Texts.event(note))
 	elif idx < 0:
 		out.append("\n[color=#%s]Monte uma nave com propulsor para ver as rotas.[/color]" % COL_WARN)
 	else:
 		var why: Verdict = Flight.diagnose(db, ship, idx, chk_afterburn.button_pressed, selected)
 		out.append("\n[color=#%s][b]Fora de alcance neste ano[/b][/color]" % COL_WARN)
 		for r in why.reasons:
-			out.append("[color=#%s]• %s[/color]" % [COL_WARN, r.text()])
+			out.append("[color=#%s]%s[/color]" % [COL_WARN, r.text()])
 	txt_dest.text = "\n".join(out)
 	map_view.queue_redraw()
 
 
-func _route_text(title: String, leg: Flight.Leg) -> String:
-	var rep: Dictionary = plan["thrust"]
-	var out: PackedStringArray = []
-	out.append("[color=#%s][b]%s[/b][/color]: %d passos, %d de %d queimas do ano" % [
-		COL_OK, title, leg.spent(), leg.burns, maxi(int(rep["net"]), 0)])
-	for step in leg.path():
-		for note: Dictionary in step.notes:
-			out.append("  • " + Texts.event(note))
-	if leg.rads > 0:
-		var weakest: int = 99
-		for m in _ship().modules:
-			weakest = mini(weakest, int(db.tech(m.tech_id).get("rad", 0)))
-		var odds: int = clampi(6 - weakest - maxi(int(rep["net"]), 0), 0, 6)
-		out.append("  Radiação: %s" % ("sem risco com este empuxo" if odds == 0 else "%d em 6 de perder módulo" % odds))
-	if leg.risks > 0:
-		out.append("  Perigo: %d rolagem(ns), 1 em 6 de perder a nave em cada" % leg.risks)
-	return "\n".join(out)
+# ------------------------------------------------------------------ hangar
+func _toggle_hangar() -> void:
+	hangar.visible = not hangar.visible
+	if hangar.visible:
+		_fill_hangar()
 
 
+func _fill_hangar() -> void:
+	for col in hangar_cols:
+		for child in col.get_children():
+			child.queue_free()
+	var p: PlayerState = _player()
+	var ship: StackState = _ship()
+	var base: StackState = p.base()
+	var together: bool = ship.node == base.node
+	for i in ship.modules.size():
+		hangar_cols[0].add_child(_tech_card(ship.modules[i].tech_id, "Tirar da nave" if together else "", _on_transfer.bind(ship, base, i)))
+	for i in base.modules.size():
+		hangar_cols[1].add_child(_tech_card(base.modules[i].tech_id, "Pôr na nave" if together else "", _on_transfer.bind(base, ship, i)))
+	for tech_id in p.hand:
+		var cost: int = int(db.tech(tech_id).get("mass", 0))
+		var action: String = "Operação do ano já usada" if p.operation_done else "Lançar à base · %d de água" % cost
+		hangar_cols[2].add_child(_tech_card(tech_id, action, _on_boost.bind(tech_id)))
+	if not together:
+		hangar_cols[0].add_child(_label("A nave está longe da base: não dá para trocar peças.", 12, Color("f6ad55")))
+
+
+## Cartão de uma tecnologia: tipo, nome, números e o botão da ação possível.
+func _tech_card(tech_id: String, action: String, on_press: Callable) -> PanelContainer:
+	var t: Dictionary = db.tech(tech_id)
+	var kind: String = str(t.get("type", "carga"))
+	var color: Color = TYPE_COLORS.get(kind, Color.GRAY)
+	var card := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.08, 0.11, 0.19)
+	style.border_color = color
+	style.border_width_left = 5
+	style.set_corner_radius_all(8)
+	style.set_content_margin_all(10)
+	style.content_margin_left = 14
+	card.add_theme_stylebox_override("panel", style)
+	var v := _vbox(card)
+	v.add_child(_label(str(TYPE_NAMES.get(kind, kind)), 11, color))
+	v.add_child(_label(str(t["name"]), 16, Color.WHITE))
+	var stats: PackedStringArray = []
+	if t.has("thruster"):
+		var thr: Dictionary = t["thruster"]
+		stats.append("Empuxo %d" % int(thr["thrust"]))
+		stats.append("Consumo %s" % _num(float(thr["consumption"])))
+	stats.append("Massa %d" % int(t.get("mass", 0)))
+	stats.append("Radiação %d" % int(t.get("rad", 0)))
+	v.add_child(_label("  ·  ".join(stats), 13, Color("faf089")))
+	var needs: PackedStringArray = []
+	for req: String in t.get("requires", []):
+		needs.append("Precisa de %s na nave." % Texts.support_name(req))
+	if t.has("provides"):
+		needs.append("Serve de %s." % t["provides"])
+	if not needs.is_empty():
+		v.add_child(_label(" ".join(needs), 12, Color("68d391")))
+	var text := _label(str(t.get("text", "")), 12, DIM)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size = Vector2(300, 0)
+	v.add_child(text)
+	if action != "":
+		var b := _button(action, on_press)
+		b.disabled = action.begins_with("Operação")
+		v.add_child(b)
+	return card
+
+
+# ------------------------------------------------------------------ ações
 func _log(text: String) -> void:
 	txt_log.append_text(text + "\n")
 
@@ -350,14 +556,20 @@ func _say(events: Array[Dictionary]) -> void:
 		_log(Texts.event(ev))
 
 
-func _refuse(v: Verdict) -> void:
-	_log("[color=#%s]%s[/color]" % [COL_WARN, v.text()])
+func _do(v: Verdict, action: Callable) -> void:
+	if v.ok:
+		var events: Array[Dictionary] = action.call()
+		_say(events)
+	else:
+		_log("[color=#%s]%s[/color]" % [COL_WARN, v.text()])
+	_refresh()
 
 
-# ------------------------------------------------------------------ ações
 func _on_node_clicked(id: String) -> void:
+	if hangar.visible:
+		return
 	selected = id
-	_show_destination()
+	_refresh()
 
 
 func _on_node_hovered(id: String) -> void:
@@ -374,12 +586,7 @@ func _fly(which: int) -> void:
 
 
 func _on_income() -> void:
-	var v: Verdict = GameRules.check_income(state)
-	if v.ok:
-		_say(GameRules.income(db, state))
-	else:
-		_refuse(v)
-	_refresh()
+	_do(GameRules.check_income(state), func() -> Array[Dictionary]: return GameRules.income(db, state))
 
 
 func _on_end_year() -> void:
@@ -388,65 +595,27 @@ func _on_end_year() -> void:
 
 
 func _on_load() -> void:
-	var v: Verdict = GameRules.check_load_fuel(db, state, _ship(), 1)
-	if v.ok:
-		_say(GameRules.load_fuel(db, state, _ship(), 1))
-	else:
-		_refuse(v)
-	_refresh()
+	_do(GameRules.check_load_fuel(db, state, _ship(), 1), func() -> Array[Dictionary]: return GameRules.load_fuel(db, state, _ship(), 1))
 
 
 func _on_unload() -> void:
-	var v: Verdict = GameRules.check_unload_fuel(db, state, _ship(), 1)
-	if v.ok:
-		_say(GameRules.unload_fuel(db, state, _ship(), 1))
-	else:
-		_refuse(v)
-	_refresh()
+	_do(GameRules.check_unload_fuel(db, state, _ship(), 1), func() -> Array[Dictionary]: return GameRules.unload_fuel(db, state, _ship(), 1))
 
 
 func _on_jettison() -> void:
-	var v: Verdict = GameRules.check_jettison(db, _ship(), 1)
-	if v.ok:
-		_say(GameRules.jettison(db, state, _ship(), 1))
-	else:
-		_refuse(v)
-	_refresh()
+	_do(GameRules.check_jettison(db, _ship(), 1), func() -> Array[Dictionary]: return GameRules.jettison(db, state, _ship(), 1))
 
 
-func _move_module(list: ItemList, from: StackState, to: StackState) -> void:
-	var picked: PackedInt32Array = list.get_selected_items()
-	if picked.is_empty():
-		_log("[color=#%s]Escolha um módulo na lista.[/color]" % COL_WARN)
-		return
-	var v: Verdict = GameRules.check_transfer(db, from, to, picked[0])
-	if v.ok:
-		_say(GameRules.transfer(db, state, from, to, picked[0]))
-	else:
-		_refuse(v)
-	_refresh()
+func _on_transfer(from: StackState, to: StackState, index: int) -> void:
+	_do(GameRules.check_transfer(db, from, to, index), func() -> Array[Dictionary]: return GameRules.transfer(db, state, from, to, index))
 
 
-func _on_to_base() -> void:
-	_move_module(list_ship, _ship(), _player().base())
+func _on_boost(tech_id: String) -> void:
+	_do(GameRules.check_boost(db, state, tech_id), func() -> Array[Dictionary]: return GameRules.boost(db, state, tech_id))
 
 
-func _on_to_ship() -> void:
-	_move_module(list_base, _player().base(), _ship())
-
-
-func _on_boost() -> void:
-	var picked: PackedInt32Array = list_hand.get_selected_items()
-	if picked.is_empty():
-		_log("[color=#%s]Escolha uma patente na lista.[/color]" % COL_WARN)
-		return
-	var tech_id: String = _player().hand[picked[0]]
-	var v: Verdict = GameRules.check_boost(db, state, tech_id)
-	if v.ok:
-		_say(GameRules.boost(db, state, tech_id))
-	else:
-		_refuse(v)
-	_refresh()
+func _on_mode() -> void:
+	_new_game("voo_livre" if state.scenario == "corrida_marte" else "corrida_marte", randi())
 
 
 func _on_save() -> void:
@@ -465,6 +634,8 @@ func _on_load_game() -> void:
 		_log("[color=#%s]Não há partida salva.[/color]" % COL_WARN)
 		return
 	state = GameState.from_dict(data)
+	if state.scenario == "":
+		state.scenario = "voo_livre"
 	rng = SeededRng.new(state.seed_value)
 	if state.rng_state != 0:
 		rng.state = state.rng_state
@@ -474,31 +645,28 @@ func _on_load_game() -> void:
 
 
 # ------------------------------------------------------------------ linha de comando
-## Para capturas e demonstrações: godot --path . -- --fuel=3 --select=marte_orbita --shot=/tmp/a.png
+## Para capturas: godot --path . -- --fuel=4 --select=marte_orbita --shot=/tmp/a.png
 func _apply_cli() -> void:
 	var shot := ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--fuel="):
 			GameRules.load_fuel(db, state, _ship(), int(arg.trim_prefix("--fuel=")))
+			_refresh()
 		elif arg.begins_with("--select="):
 			selected = arg.trim_prefix("--select=")
-		elif arg.begins_with("--center="):
-			map_view.center_on(arg.trim_prefix("--center="))
-		elif arg.begins_with("--zoom="):
-			var z: float = float(arg.trim_prefix("--zoom="))
-			map_view.camera.zoom = Vector2(z, z)
-		elif arg == "--fly":
 			_refresh()
-			_fly(0)
-		elif arg == "--save":
-			_on_save()
-		elif arg == "--load":
-			_on_load_game()
+		elif arg.begins_with("--fly="):
+			_fly(int(arg.trim_prefix("--fly=")))
+		elif arg == "--safety":
+			chk_safety.button_pressed = true
+		elif arg == "--end":
+			_on_end_year()
+		elif arg == "--hangar":
+			_toggle_hangar()
 		elif arg.begins_with("--shot="):
 			shot = arg.trim_prefix("--shot=")
-	_refresh()
 	if shot != "":
-		for i in 8:
+		for i in 10:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(shot)

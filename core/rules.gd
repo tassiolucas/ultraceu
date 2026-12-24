@@ -7,6 +7,7 @@ static func new_game(db: ContentDB, scenario_id: String, seed_value: int) -> Gam
 	var sc: Dictionary = db.pack["scenarios"][scenario_id]
 	var state := GameState.new()
 	state.seed_value = seed_value
+	state.scenario = scenario_id
 	var p := PlayerState.new()
 	p.name = str(sc.get("player", "Jogador"))
 	p.water = int(sc.get("water", 0))

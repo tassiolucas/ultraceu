@@ -421,8 +421,14 @@ def main() -> None:
     dados = dict(
         meta=dict(nome="Sistema interno e cinturão principal", versao=1, queima_kms=QUEIMA,
                   gerado_por="tools/mapgen/mapgen.py", home="terra_leo",
+                  sun=[-13.5, 3.2], orbits=[5.1, 9.3, 13.5, 18.5, 22.0, 26.0, 29.7],
+                  discs=[dict(pos=[0, 5.25], r=0.8, color="2b6cb0", glow="63b3ed"),
+                         dict(pos=[-2.45, 6.65], r=1.0, color="5a6475", glow="a0aec0"),
+                         dict(pos=[5, 9.45], r=2.95, color="b4532a", glow="ed8936"),
+                         dict(pos=[-4.2, 8.5], r=1.9, color="c79a3a", glow="f6e05e"),
+                         dict(pos=[-8.4, 8.25], r=2.15, color="7d7064", glow="b8a99a")],
                   banners=[dict(text="MERCÚRIO", pos=[-8.4, -0.45]), dict(text="VÊNUS", pos=[-4.2, -0.45]),
-                           dict(text="TERRA", pos=[0, -0.45]), dict(text="LUA", pos=[-2.45, 6.35]),
+                           dict(text="TERRA", pos=[0, -0.45]), dict(text="LUA", pos=[-2.45, 6.75]),
                            dict(text="MARTE", pos=[5, -0.45])]
                   + [dict(text=g["nome"].upper(), pos=[g["x"], -0.45]) for g in GRUPOS.values()]),
         nodes=list(NOS.values()), edges=ARESTAS, validation=tabela)
