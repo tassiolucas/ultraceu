@@ -102,7 +102,14 @@ static func transfer(db: ContentDB, state: GameState, from: StackState, to: Stac
 	to.modules.append(m)
 	Flight.rebalance(db, from, 0.0 if from.kind == "base" else fuel_from)
 	Flight.rebalance(db, to, 0.0 if to.kind == "base" else fuel_to)
-	return _log(state, {"t": "transfere", "nome": db.tech_name(m.tech_id), "destino": "a base" if to.kind == "base" else "a nave"})
+	var out: Array[Dictionary] = _log(state, {"t": "transfere", "nome": db.tech_name(m.tech_id), "destino": "a base" if to.kind == "base" else "a nave"})
+	# Sem nenhuma peça não há nave: a água que estava nela volta para a reserva.
+	if from.kind != "base" and from.modules.is_empty() and fuel_from > 0.0 and _at_base(state, from):
+		var back: int = int(floor(fuel_from + 0.0001))
+		state.players[from.owner].water += back
+		Flight.rebalance(db, from, 0.0)
+		out.append_array(_log(state, {"t": "devolve", "tanques": back}))
+	return out
 
 
 static func _at_base(state: GameState, stack: StackState) -> bool:
@@ -113,6 +120,8 @@ static func _at_base(state: GameState, stack: StackState) -> bool:
 static func check_load_fuel(db: ContentDB, state: GameState, stack: StackState, tanks: int) -> Verdict:
 	var v := Verdict.new()
 	var p: PlayerState = state.players[stack.owner]
+	if stack.modules.is_empty():
+		return v.add("nave_vazia")
 	if not _at_base(state, stack):
 		return v.add("fora_da_base")
 	if p.water < tanks:

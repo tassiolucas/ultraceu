@@ -290,6 +290,7 @@ func close_panel() -> void:
 func _fill_panel() -> void:
 	targets.erase("fly0")
 	targets.erase("fly1")
+	targets.erase("safety")
 	if panel_kind == "":
 		return
 	Style.clear(_body)
@@ -358,10 +359,18 @@ func _fill_destination() -> void:
 			_body.add_child(b)
 		if risky:
 			var cost: int = int(game.db.rules.get("safety_cost", 4))
-			var s: Button = _switch("Margem de segurança\n%d de água por perigo, sem rolar dado" % cost, "escudo", game.safety, func(on: bool) -> void:
+			var most := 0
+			for leg: Flight.Leg in game.options:
+				most = maxi(most, leg.risks)
+			var can_pay: bool = game.player().water >= cost * most
+			var line: String = "%d de água por perigo, sem rolar dado" % cost if can_pay else "Falta água: custa %d, você tem %d" % [cost * most, game.player().water]
+			var s: Button = _switch("Margem de segurança\n" + line, "escudo", game.safety, func(on: bool) -> void:
 				game.safety = on
 				game.refresh())
-			targets["safety"] = s
+			s.disabled = not can_pay
+			s.modulate.a = 1.0 if can_pay else 0.55
+			if can_pay:
+				targets["safety"] = s
 			_body.add_child(s)
 		var notes: Array[String] = []
 		for step in game.options[0].path():
@@ -409,6 +418,16 @@ func _route_button(title: String, leg: Flight.Leg, action: Callable) -> Button:
 	else:
 		stats.add_child(Style.stat("escudo", "sem perigo", Style.TEAL, 14))
 	h.add_child(Style.pic("foguete", 30, Style.TEAL))
+	var hurt: Array[String] = Flight.at_radiation_risk(game.db, game.ship(), int(game.plan["thrust"]["net"]), leg)
+	if not hurt.is_empty():
+		b.custom_minimum_size.y = 94
+		var r: HBoxContainer = Style.row(5)
+		r.add_child(Style.pic("radiacao", 17, Color("c4a5ff")))
+		var l: Label = Style.label("pode perder: " + ", ".join(hurt), 13, Color("d9c6ff"), 600)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		r.add_child(l)
+		v.add_child(r)
 	return b
 
 
@@ -443,8 +462,9 @@ func _fill_ship() -> void:
 		return
 	var h: HBoxContainer = Style.row(16)
 	h.add_child(Style.stat("massa", "%d seca" % Flight.dry_mass(game.db, s), Style.DIM, 15))
-	h.add_child(Style.stat("agua", "%s com água" % Game.num(snappedf(Flight.wet_mass(game.db, s), 0.1)), Style.WATER, 15))
+	h.add_child(Style.stat("agua", "%s de água" % Game.num(snappedf(Flight.fuel_mass(game.db, s), 0.1)), Style.WATER, 15))
 	_body.add_child(h)
+	_body.add_child(Style.para("A água não muda quando você troca peças. Nave mais pesada anda menos com a mesma água: hoje ela rende %d passos." % Flight.fuel_steps(game.db, s), 13, Style.DIM))
 	var engines: Array[int] = Flight.thruster_indices(game.db, s)
 	if engines.is_empty():
 		_note("Falta um propulsor.", "aviso", Style.WARN)
@@ -454,9 +474,7 @@ func _fill_ship() -> void:
 		var t: Dictionary = game.db.tech(s.modules[i].tech_id)
 		var rep: Dictionary = Flight.thrust_report(game.db, s, i, game.afterburn and i == game.engine)
 		var line: String = "empuxo %d · gasta %s por queima" % [int(rep["net"]), Game.num(float(rep["consumption"]))] if rep["ok"] else (rep["verdict"] as Verdict).text()
-		_body.add_child(_switch("%s\n%s" % [t["name"], line], "empuxo", i == game.engine, func(_on: bool) -> void:
-			game.engine = i
-			game.refresh()))
+		_body.add_child(_switch("%s\n%s" % [t["name"], line], "empuxo", i == game.engine, func(_on: bool) -> void: game.use_engine(i)))
 	if game.can_afterburn():
 		_body.add_child(_switch("Pós-combustão\n+1 de empuxo, gasta mais", "queima", game.afterburn, func(on: bool) -> void:
 			game.afterburn = on
@@ -470,7 +488,7 @@ func _fill_ship() -> void:
 				r.add_child(Style.para(str(line[0]), 14))
 				r.add_child(Style.label(("+%d" % int(line[1])) if int(line[1]) >= 0 else "−%d" % -int(line[1]), 15, Style.INK, 700))
 				_body.add_child(r)
-	_body.add_child(Style.button("Jogar fora 1 tanque", "agua", game.on_jettison))
+	_body.add_child(Style.button("Jogar fora 1 passo de água", "agua", game.on_jettison))
 
 
 # ------------------------------------------------------------------ estado → tela
@@ -508,7 +526,7 @@ func _bump(c: Control, color: Color) -> void:
 ## Quantas queimas o combustível a bordo paga: é o que o jogador quer saber.
 func _measure_burns() -> void:
 	var s: StackState = game.ship()
-	_burn = {"cells": 0, "part": 0.0, "line": "Toque em Hangar para montar a nave"}
+	_burn = {"cells": 0, "part": 0.0, "line": "Monte a nave no Hangar"}
 	if s.modules.is_empty():
 		return
 	if game.engine < 0:
@@ -529,7 +547,7 @@ func _measure_burns() -> void:
 	_burn["cells"] = mini(paid, net)
 	_burn["part"] = float(steps) / c - float(paid)
 	var n: int = _burn["cells"]
-	_burn["line"] = "Tanque vazio" if steps == 0 else "%d queima%s · %d passos" % [n, "" if n == 1 else "s", steps]
+	_burn["line"] = "Tanque vazio" if steps == 0 else "%d queima%s · %s de água" % [n, "" if n == 1 else "s", Game.num(snappedf(Flight.fuel_mass(game.db, s), 0.1))]
 	if s.moved:
 		_burn["line"] = "Já voou neste ano"
 	elif net < 1:
@@ -573,6 +591,11 @@ func _show_mission() -> void:
 		_mission_title.text = "Marte em %d ano%s!" % [game.state.year, "" if game.state.year == 1 else "s"]
 		_mission_text.text = str(m.get("win", ""))
 		_set_mission_button("Voo livre", "foguete")
+	elif game.ship().modules.is_empty():
+		_mission_title.text = "Monte a nave"
+		_mission_text.text = "Abra o [b]Hangar[/b] e monte pelo menos uma peça com motor."
+		_mission_button.visible = false
+		_hint = "hangar"
 	else:
 		var step: Dictionary = list[at]
 		_mission_title.text = str(step["title"])

@@ -1,12 +1,16 @@
 class_name ShipModel extends Node3D
 ## Monta o modelo 3D da nave a partir dos módulos que ela leva.
-## Cada peça vem com a proa em +X. Da proa para a popa: tripulação, carga
-## sobre treliças, tanques, geradores e, no fim, os propulsores.
+## Cada peça vem com a proa em +X. Da proa para a popa: carga
+## sobre treliças, geradores e motores; os tanques vão em volta do eixo.
 
 const KIT := "res://assets/nave/kit/%s.glb"
 const MAX_TANKS := 6
 const TRUSS := "trelica"
 const TANK := "tanque"
+const ON_AXIS := ["capsula_criogenica", "tanque", "trelica"]
+## Ângulos dos tanques em volta da nave (90 é para cima, onde fica a antena).
+const TANK_SLOTS := [[], [270.0], [0.0, 180.0], [0.0, 180.0, 270.0], [0.0, 180.0, 240.0, 300.0],
+	[30.0, 150.0, 210.0, 270.0, 330.0], [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]]
 
 static var _boxes: Dictionary = {}
 
@@ -88,17 +92,32 @@ func build(db: ContentDB, tech_ids: PackedStringArray, tanks: int) -> void:
 		if id == "vela_fotonica":
 			kind = "vela"
 		(by_type[kind if by_type.has(kind) else "carga"] as Array).append(id)
-	for id: String in by_type["tripulacao"]:
-		_stack(id)
+	var crew: Array = by_type["tripulacao"]
+	var engines: Array = by_type["propulsor"]
+	# A cápsula tem motor próprio, e nada pode ficar atrás de um bocal. Se é o
+	# único motor, ela vai na popa e empurra o resto. Se há outros motores na popa,
+	# ela viaja na proa, acoplada pelo nariz, com o bocal livre para a frente.
+	var pushes: bool = engines.is_empty() and not crew.is_empty()
+	if not pushes:
+		for id: String in crew:
+			_x -= _place(id, Vector3(_x, 0, 0), true).size.x
 	for id: String in by_type["carga"]:
 		_carry(id)
-	for i in tanks:
-		_stack(TANK)
-	for id: String in by_type["gerador"]:
-		_stack(id)
 	for id: String in by_type["vela"]:
 		_stack(id)
-	_engines(by_type["propulsor"])
+	if tanks > 0 and not pushes:
+		var spine: float = _x
+		_stack(TRUSS)
+		_tanks_around(tanks, (spine + _x) * 0.5, 0.98)
+	for id: String in by_type["gerador"]:
+		_stack(id)
+	if pushes:
+		for id: String in crew:
+			var b: AABB = _bounds(id)
+			_place(id, Vector3(_x, 0, 0))
+			_tanks_around(tanks, _x - b.end.x + 0.12, 1.34)
+			_x -= b.size.x
+	_engines(engines)
 	_body.position = -_box.get_center()
 	height = maxf(1.0, _box.size.y)
 	span = maxf(1.0, maxf(_box.size.x, _box.size.z))
@@ -108,6 +127,21 @@ func build(db: ContentDB, tech_ids: PackedStringArray, tanks: int) -> void:
 func _stack(id: String) -> void:
 	var b: AABB = _place(id, Vector3(_x, 0, 0))
 	_x -= b.size.x * 0.96
+
+
+## Tanques em volta do eixo, como propulsores laterais: nenhum tampa um bocal.
+func _tanks_around(count: int, at_x: float, radius: float) -> void:
+	for deg: float in TANK_SLOTS[clampi(count, 0, MAX_TANKS)]:
+		var a: float = deg_to_rad(deg)
+		var node: Node3D = _spawn(TANK)
+		node.position = Vector3(at_x, sin(a) * radius, cos(a) * radius)
+		node.rotation.x = PI / 2.0 - a   # as escoras apontam para o eixo
+		var size := Vector3(1.9, 0.9, 0.9)
+		_grow(AABB(node.position - size * 0.5, size))
+
+
+func _grow(b: AABB) -> void:
+	_box = b if _box.size == Vector3.ZERO else _box.merge(b)
 
 
 ## Carga viaja deitada sobre um trecho de treliça.
@@ -150,12 +184,16 @@ func _engines(ids: Array) -> void:
 
 
 ## Põe a peça com a face da frente em `front` e devolve a caixa dela.
-func _place(id: String, front: Vector3) -> AABB:
+## Peças torneadas já têm o eixo no zero; as outras se centram pela caixa.
+func _place(id: String, front: Vector3, flip: bool = false) -> AABB:
 	var b: AABB = _bounds(id)
 	var node: Node3D = _spawn(id)
-	node.position = front - Vector3(b.end.x, b.get_center().y, b.get_center().z)
-	var placed := AABB(b.position + node.position, b.size)
-	_box = placed if _box.size == Vector3.ZERO else _box.merge(placed)
+	if flip:
+		node.rotation.y = PI
+		b = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * b
+	var mid := Vector3(b.end.x, 0, 0) if ON_AXIS.has(id) else Vector3(b.end.x, b.get_center().y, b.get_center().z)
+	node.position = front - mid
+	_grow(AABB(b.position + node.position, b.size))
 	return b
 
 

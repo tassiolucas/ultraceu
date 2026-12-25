@@ -310,6 +310,16 @@ static func choose(options: Array) -> Array[Leg]:
 	return out
 
 
+## Peças que a radiação do caminho pode destruir: no pior dado (6) menos o empuxo.
+static func at_radiation_risk(db: ContentDB, stack: StackState, net: int, leg: Leg) -> Array[String]:
+	var out: Array[String] = []
+	if leg.rads > 0:
+		for m in stack.modules:
+			if int(db.tech(m.tech_id).get("rad", 0)) < 6 - maxi(net, 0):
+				out.append(db.tech_name(m.tech_id))
+	return out
+
+
 ## Por que não dá para chegar ao destino neste ano. Veredito vazio = dá.
 static func diagnose(db: ContentDB, stack: StackState, module_index: int, afterburn: bool, dest: String) -> Verdict:
 	var verdict := Verdict.new()

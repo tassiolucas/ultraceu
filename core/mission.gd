@@ -45,4 +45,7 @@ static func advance(db: ContentDB, state: GameState, selected: String) -> void:
 
 static func lost(state: GameState) -> bool:
 	var ship: StackState = state.players[0].ship()
-	return state.mission_step > 0 and (ship == null or ship.modules.is_empty())
+	if ship != null and not ship.modules.is_empty():
+		return false
+	# Desmontar a nave no hangar não é perdê-la: só conta se o último voo a destruiu.
+	return state.history.any(func(h: Dictionary) -> bool: return str(h.get("t", "")) == "nave_perdida")

@@ -13,6 +13,9 @@ var _cam: Camera3D
 var _ship: ShipModel
 var _status: HFlowContainer
 var _mounted: HBoxContainer
+var _news: Label
+var _motors: VBoxContainer
+var _motor_list: ScrollContainer
 var _tabs: HBoxContainer
 var _scroll: ScrollContainer
 var _grid: GridContainer
@@ -69,6 +72,15 @@ func setup(p_game: Game) -> void:
 	_status.alignment = FlowContainer.ALIGNMENT_CENTER
 	_status.add_theme_constant_override("h_separation", 14)
 	left.add_child(_status)
+	_motors = Style.col(5)
+	_motors.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_motor_list = ScrollContainer.new()
+	_motor_list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left.add_child(_motor_list)
+	_motor_list.add_child(_motors)
+	_news = Style.para("", 14, Style.WATER, 600)
+	_news.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	left.add_child(_news)
 	var strip := ScrollContainer.new()
 	strip.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	strip.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
@@ -102,6 +114,7 @@ func arrange() -> void:
 	_split.vertical = portrait
 	_right.size_flags_stretch_ratio = 1.25 if portrait else 1.15
 	var w: float = size.x - 20.0 if portrait else (size.x - 32.0) * 0.535
+	_fit_motors()
 	_grid.columns = maxi(1, int(w / 172.0))
 	_fit_view()
 
@@ -167,6 +180,15 @@ func refresh() -> void:
 			_grid.add_child(_card(id, "Lançar · %d" % cost if not p.operation_done else "Só ano que vem", "agua", ok, "Ouro", game.on_boost.bind(id)))
 
 
+func explain_burns(before: int, after: int, water: float, same_engine: bool) -> void:
+	_news.text = ""
+	if water <= 0.0 or before < 0 or after < 0 or before == after:
+		return
+	var why: String = "O motor em uso mudou" if not same_engine else ("Nave mais pesada" if after < before else "Nave mais leve")
+	_news.text = "%s: os mesmos %s de água agora pagam %s (antes, %d)." % [
+		why, Game.num(snappedf(water, 0.1)), Texts.plural(after, "queima", "queimas"), before]
+
+
 func _set_tab(id: String) -> void:
 	tab = id
 	_scroll.scroll_vertical = 0
@@ -175,21 +197,51 @@ func _set_tab(id: String) -> void:
 
 func _show_status(ship: StackState) -> void:
 	Style.clear(_status)
+	Style.clear(_motors)
 	if ship.modules.is_empty():
 		return
 	_status.add_child(Style.stat("massa", Game.num(snappedf(Flight.wet_mass(game.db, ship), 0.1)), Style.DIM))
+	_status.add_child(Style.stat("agua", "%s de água" % Game.num(snappedf(Flight.fuel_mass(game.db, ship), 0.1)), Style.WATER))
 	var engines: Array[int] = Flight.thruster_indices(game.db, ship)
 	if engines.is_empty():
 		_status.add_child(_flag("Falta um propulsor", "aviso", Style.WARN))
 	for i in engines:
-		var name_: String = str(game.db.tech(ship.modules[i].tech_id)["name"])
-		var rep: Dictionary = Flight.thrust_report(game.db, ship, i, false)
-		if not rep["ok"]:
-			_status.add_child(_flag("%s: %s" % [name_, (rep["verdict"] as Verdict).text()], "aviso", Style.WARN))
-		elif int(rep["net"]) < 1:
-			_status.add_child(_flag("%s: pesada demais" % name_, "aviso", Style.WARN))
-		elif engines.size() == 1 or size.y > 500.0:
-			_status.add_child(_flag("%s: empuxo %d" % [name_, int(rep["net"])], "certo", Style.TEAL))
+		_motors.add_child(_motor(ship, i))
+	_fit_motors()
+
+
+## Em tela baixa, a lista de motores rola para as peças a bordo continuarem à vista.
+func _fit_motors() -> void:
+	var low: bool = size.y < 500.0
+	var full: float = 49.0 * float(_motors.get_child_count())
+	_motor_list.custom_minimum_size.y = minf(full, 72.0) if low else full
+	_frame.custom_minimum_size.y = 80.0 if low else 110.0
+
+
+## Um motor a bordo e o que ele rende com esta nave. Tocar passa a usá-lo.
+func _motor(ship: StackState, i: int) -> Button:
+	var on: bool = i == game.engine
+	var rep: Dictionary = Flight.thrust_report(game.db, ship, i, false)
+	var b: Button = Style.button("", "", game.use_engine.bind(i))
+	b.custom_minimum_size = Vector2(0, 44)
+	b.add_theme_stylebox_override("normal", Style.box(Color("12352f") if on else Style.RAISED, 12, Style.TEAL if on else Style.LINE, 8, 2 if on else 1))
+	var h: HBoxContainer = Style.row(10)
+	b.add_child(h)
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
+	h.add_child(Style.pic("certo" if on else "trocar", 18, Style.TEAL if on else Style.DIM))
+	var l: Label = Style.label(str(game.db.tech(ship.modules[i].tech_id)["name"]), 14, Style.INK, 650)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	h.add_child(l)
+	if not rep["ok"]:
+		h.add_child(_flag("falta gerador" if (rep["verdict"] as Verdict).has("falta_suporte") else "não funciona", "raio", Style.WARN))
+	elif int(rep["net"]) < 1:
+		h.add_child(_flag("nave pesada demais", "aviso", Style.WARN))
+	else:
+		h.add_child(Style.stat("empuxo", str(int(rep["net"])), Style.WARN, 14))
+		var burns: int = game.burns_paid(i)
+		h.add_child(Style.stat("queima", "não gasta" if burns < 0 else Texts.plural(burns, "queima", "queimas"), Style.WATER, 14))
+	return b
 
 
 func _flag(text: String, icon_id: String, color: Color) -> Control:

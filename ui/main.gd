@@ -16,6 +16,7 @@ var options: Array[Flight.Leg] = []
 var selected: String = ""
 var engine: int = -1             # módulo propulsor em uso
 var afterburn := false
+var _engine_part: ModuleState    # a peça do motor em uso
 var safety := false
 
 var _layer: CanvasLayer
@@ -110,6 +111,12 @@ func can_afterburn() -> bool:
 	return engine >= 0 and int(db.tech(ship().modules[engine].tech_id)["thruster"].get("afterburn", 0)) > 0
 
 
+func use_engine(module: int) -> void:
+	engine = module
+	_engine_part = ship().modules[module]
+	refresh()
+
+
 func new_game(scenario: String, seed_value: int) -> void:
 	state = GameRules.new_game(db, scenario, seed_value)
 	rng = SeededRng.new(seed_value)
@@ -128,8 +135,12 @@ func restart() -> void:
 func refresh() -> void:
 	var s: StackState = ship()
 	var engines: Array[int] = Flight.thruster_indices(db, s)
-	if not engines.has(engine):
+	if not engines.has(engine) or s.modules[engine] != _engine_part:
 		engine = -1 if engines.is_empty() else engines[0]
+		for i in engines:
+			if s.modules[i] == _engine_part:
+				engine = i
+	_engine_part = null if engine < 0 else s.modules[engine]
 	afterburn = afterburn and can_afterburn()
 	plan = {}
 	var reach: Dictionary = {}
@@ -199,6 +210,7 @@ func fly(which: int) -> void:
 	if which >= options.size():
 		return
 	var path: Array = options[which].path()
+	safety = safety and player().water >= int(db.rules.get("safety_cost", 4)) * options[which].risks
 	_say(Flight.fly(db, state, ship(), engine, afterburn, options[which], rng, safety))
 	selected = ""
 	if not ship().modules.is_empty():
@@ -228,8 +240,26 @@ func on_jettison() -> void:
 	_do(GameRules.check_jettison(db, ship(), 1), func() -> Array[Dictionary]: return GameRules.jettison(db, state, ship(), 1))
 
 
+## Trocar peças conserva a água, mas muda quantas queimas ela paga: o hangar diz isso.
 func on_transfer(from: StackState, to: StackState, index: int) -> void:
+	var before: int = burns_paid(engine)
+	var motor: String = engine_name()
 	_do(GameRules.check_transfer(db, from, to, index), func() -> Array[Dictionary]: return GameRules.transfer(db, state, from, to, index), true)
+	hangar.explain_burns(before, burns_paid(engine), Flight.fuel_mass(db, ship()), motor == engine_name())
+
+
+func engine_name() -> String:
+	return "" if engine < 0 else db.tech_name(ship().modules[engine].tech_id)
+
+
+## Queimas que a água a bordo paga com um motor; -1 se ele não funciona ou não gasta.
+func burns_paid(module: int) -> int:
+	if module < 0:
+		return -1
+	var rep: Dictionary = Flight.thrust_report(db, ship(), module, false)
+	if not rep["ok"] or float(rep["consumption"]) <= 0.0:
+		return -1
+	return mini(int(floor(float(Flight.fuel_steps(db, ship())) / float(rep["consumption"]))), maxi(0, int(rep["net"])))
 
 
 func on_boost(tech_id: String) -> void:
@@ -265,6 +295,8 @@ func on_load_game() -> void:
 	if state.rng_state != 0:
 		rng.state = state.rng_state
 	selected = ""
+	safety = false
+	hud.panel_kind = ""
 	hud.toast("Partida carregada: ano %d." % state.year)
 	refresh()
 

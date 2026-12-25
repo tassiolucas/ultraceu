@@ -131,7 +131,7 @@
      {
       "title": "Abasteça a nave",
       "text": "Toque no [b]+[/b] do tanque quatro vezes.",
-      "why": "Água é o dinheiro e também o combustível. Cada tanque sai da sua reserva na base.",
+      "why": "Água é o dinheiro e também o combustível. Cada tanque sai da sua reserva na base. Guarde pelo menos 4 para o pouso.",
       "done": {
        "type": "fuel",
        "min": 26

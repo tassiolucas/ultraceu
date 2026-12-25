@@ -84,7 +84,7 @@ var _layer: SubViewport
 var _layer_rect: TextureRect
 var _symbols: MapSymbols
 var _fx: Node2D
-var _routes: ShaderMaterial
+var _lines: Array[ShaderMaterial] = []
 
 
 func _ready() -> void:
@@ -261,23 +261,8 @@ func _build_routes() -> void:
 	for i in db.map.edges.size():
 		if db.map.edges[i]["aerobrake"]:
 			continue
-		var c: PackedVector3Array = _curves[i]
-		for k in c.size() - 1:
-			var d0: Vector3 = (c[k + 1] - c[maxi(k - 1, 0)]).normalized()
-			var d1: Vector3 = (c[mini(k + 2, c.size() - 1)] - c[k]).normalized()
-			for v: Array in [[c[k], d0, -1.0], [c[k], d0, 1.0], [c[k + 1], d1, 1.0], [c[k], d0, -1.0], [c[k + 1], d1, 1.0], [c[k + 1], d1, -1.0]]:
-				st.set_normal(v[1])
-				st.set_uv(Vector2(v[2], 0))
-				st.add_vertex(v[0])
-	_routes = ShaderMaterial.new()
-	_routes.shader = load("res://ui/rotas.gdshader")
-	_routes.set_shader_parameter("cor", Color(COL_LINE, 0.75))
-	_routes.render_priority = 2
-	var inst := MeshInstance3D.new()
-	inst.mesh = st.commit()
-	inst.material_override = _routes
-	inst.extra_cull_margin = 100.0
-	_world.add_child(inst)
+		_ribbon(st, _curves[i])
+	_line_mesh(st, Color(COL_LINE, 0.75), 2.2, 2)
 
 
 # ------------------------------------------------------------------ cena 3D
@@ -418,7 +403,42 @@ func _build_rings() -> void:
 		prev = r
 		n += 1
 	for r: float in db.map.meta.get("orbits", []):
-		_ring(r - 0.07, r + 0.07, Color("a9c1f0"), 0.55)
+		_orbit_line(r)
+
+
+## Órbita de planeta: linha fina de largura constante, por mais que se aproxime.
+func _orbit_line(r: float) -> void:
+	var pts := PackedVector3Array()
+	for i in 241:
+		pts.append(Vector3(sin(TAU * i / 240.0) * r, -0.4, cos(TAU * i / 240.0) * r))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_ribbon(st, pts)
+	_line_mesh(st, Color(Color("a9c1f0"), 0.5), 0.7, -9)
+
+
+func _line_mesh(st: SurfaceTool, color: Color, width: float, priority: int) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://ui/rotas.gdshader")
+	mat.set_shader_parameter("cor", color)
+	mat.render_priority = priority
+	mat.set_meta("largura", width)
+	_lines.append(mat)
+	var inst := MeshInstance3D.new()
+	inst.mesh = st.commit()
+	inst.material_override = mat
+	inst.extra_cull_margin = 100.0
+	_world.add_child(inst)
+
+
+func _ribbon(st: SurfaceTool, c: PackedVector3Array) -> void:
+	for k in c.size() - 1:
+		var d0: Vector3 = (c[k + 1] - c[maxi(k - 1, 0)]).normalized()
+		var d1: Vector3 = (c[mini(k + 2, c.size() - 1)] - c[k]).normalized()
+		for v: Array in [[c[k], d0, -1.0], [c[k], d0, 1.0], [c[k + 1], d1, 1.0], [c[k], d0, -1.0], [c[k + 1], d1, 1.0], [c[k + 1], d1, -1.0]]:
+			st.set_normal(v[1])
+			st.set_uv(Vector2(v[2], 0))
+			st.add_vertex(v[0])
 
 
 func _ring(r0: float, r1: float, color: Color, alpha: float) -> void:
@@ -525,8 +545,9 @@ func _place_camera() -> void:
 	var dir := Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p))
 	_camera.position = target + dir * distance
 	_camera.look_at(target)
-	_routes.set_shader_parameter("largura", 2.2 * clampf(60.0 / apparent(), 0.6, 1.0))
-	_routes.set_shader_parameter("altura", get_viewport_rect().size.y)
+	for mat in _lines:
+		mat.set_shader_parameter("largura", float(mat.get_meta("largura")) * clampf(60.0 / apparent(), 0.6, 1.0))
+		mat.set_shader_parameter("altura", get_viewport_rect().size.y)
 	refresh()
 
 

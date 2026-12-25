@@ -29,6 +29,8 @@ jobs:
         run: $RUNNER_TEMP/godot --headless --path . --import
       - name: Testes de regra
         run: $RUNNER_TEMP/godot --headless --path . -s tests/run_tests.gd
+      - name: Auditoria com partidas aleatórias
+        run: $RUNNER_TEMP/godot --headless --path . -s tests/auditoria.gd
       - name: Modelos de exportação em cache
         id: modelos
         uses: actions/cache@v4

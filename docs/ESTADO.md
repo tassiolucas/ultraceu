@@ -56,6 +56,14 @@ Atualizado em 25/12/2026.
 - A nave percorre a rota voada e a câmera acompanha.
 - Hangar em tela cheia, nave que gira no dedo e cartões que viram para explicar a peça.
 
+## Feito (v0.5.1, 25/12): conferência geral
+
+- `tests/auditoria.gd` joga 400 partidas ao acaso a cada publicação e confere: água, peças, régua, missão e salvamento.
+- Corrigido: nave desmontada escondia a água; margem de segurança podia ser ligada sem água; missão dava a nave por perdida ao desmontá-la; "1 tanque" jogava fora 1 passo; radiação não aparecia no botão da rota.
+- O hangar mostra o rendimento de cada motor e explica por que as queimas mudam com o peso.
+- Cápsula e tanque refeitos; tanques em volta do casco, com o bocal sempre livre.
+- Conhecido: com água fracionária a bordo, trocar peças arredonda para baixo até um passo, como manda a régua.
+
 ## Limites conhecidos
 
 - Ângulos dos mundos são de composição, não de uma data real; asteroides do cinturão ficam um pouco afastados do seu raio para dar leitura.

@@ -8,7 +8,7 @@
 
 [![testes e página](https://github.com/tassiolucas/ultraceu/actions/workflows/pagina.yml/badge.svg)](https://github.com/tassiolucas/ultraceu/actions/workflows/pagina.yml)
 ![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)
-![versão 0.5](https://img.shields.io/badge/vers%C3%A3o-0.5-7df9c4)
+![versão 0.5](https://img.shields.io/badge/vers%C3%A3o-0.5.1-7df9c4)
 
 ### [▶ Jogar no navegador](https://tassiolucas.github.io/ultraceu/)
 

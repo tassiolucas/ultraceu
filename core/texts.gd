@@ -18,6 +18,7 @@ const REASONS := {
 	"massa_seca_maxima": "Pesada demais para voar: massa seca {tem}, e o máximo é {max}.",
 	"sem_combustivel": "A nave não tem esse tanto de combustível.",
 	"nao_esta_na_mao": "Essa tecnologia não está entre as suas patentes.",
+	"nave_vazia": "Monte a nave no hangar antes de abastecer.",
 	"modulo_invalido": "Módulo não encontrado.",
 }
 

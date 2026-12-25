@@ -378,6 +378,21 @@ func _test_turn(db: ContentDB) -> void:
 	ship.node = "marte_orbita"
 	check(GameRules.check_load_fuel(db, state, ship, 1).has("fora_da_base"), "não abastece longe da base")
 
+	# Trocar peças conserva a água; desmontar a nave devolve a água à reserva.
+	var st2: GameState = _fresh(db, 10)
+	var p2: PlayerState = st2.players[0]
+	var steps_light: int = Flight.fuel_steps(db, p2.ship())
+	GameRules.transfer(db, st2, p2.base(), p2.ship(), 0)
+	eq(Flight.fuel_mass(db, p2.ship()), 10.0, "montar peça não muda a água a bordo")
+	check(Flight.fuel_steps(db, p2.ship()) < steps_light, "mais pesada, a mesma água rende menos passos")
+	GameRules.transfer(db, st2, p2.ship(), p2.base(), 1)
+	eq(Flight.fuel_steps(db, p2.ship()), steps_light, "tirar a peça devolve os passos")
+	var before_water: int = p2.water
+	GameRules.transfer(db, st2, p2.ship(), p2.base(), 0)
+	eq(p2.water, before_water + 10, "nave desmontada devolve a água")
+	check(GameRules.check_load_fuel(db, st2, p2.ship(), 1).has("nave_vazia"), "nave sem peças não abastece")
+	check(not Mission.lost(st2), "desmontar não é perder a nave")
+
 	var saved: String = JSON.stringify(state.to_dict())
 	var again: String = JSON.stringify(GameState.from_dict(JSON.parse_string(saved)).to_dict())
 	eq(again, saved, "salvar e carregar devolve o mesmo estado")
@@ -426,6 +441,16 @@ func _test_ship_model(db: ContentDB) -> void:
 	var model := ShipModel.new()
 	model.build(db, ["capsula_criogenica"], 0)
 	var alone: float = model.span
+	# Nenhuma peça pode ficar atrás do bocal da cápsula.
+	model.build(db, ["capsula_criogenica"], 6)
+	var stern: float = 99.0
+	var behind: float = 99.0
+	for piece: Node3D in model.get_child(model.get_child_count() - 1).get_children():
+		if piece.scene_file_path.contains("capsula"):
+			stern = piece.position.x - 2.0
+		else:
+			behind = minf(behind, piece.position.x - 0.95)
+	check(behind > stern + 0.7, "os tanques deixam o bocal livre")
 	model.build(db, ["capsula_criogenica", "robo_minerador", "propulsor_hall"], 3)
 	check(model.span > alone + 3.0, "a nave cresce com carga, tanques e motor")
 	eq(ShipModel.tanks_for(0.0), 0, "sem água, sem tanque")
