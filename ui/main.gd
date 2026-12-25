@@ -114,6 +114,7 @@ func can_afterburn() -> bool:
 func use_engine(module: int) -> void:
 	engine = module
 	_engine_part = ship().modules[module]
+	hangar.explain_burns(-1, -1, 0.0, true)   # o aviso antigo valia para o outro motor
 	refresh()
 
 

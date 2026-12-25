@@ -153,7 +153,7 @@
      {
       "title": "Voe até Marte",
       "text": "Toque em [b]Rota segura[/b].",
-      "why": "São duas queimas: uma para sair da Terra e outra para frear em Marte. Cada queima gasta 9 passos de combustível desta nave.",
+      "why": "São duas queimas: uma para sair da Terra e outra para frear em Marte. Cada queima com a cápsula gasta 9 passos de combustível; motores melhores gastam menos.",
       "done": {
        "type": "at",
        "nodes": [
