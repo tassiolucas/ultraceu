@@ -370,6 +370,163 @@ def construir() -> None:
     aresta(anterior_t, "rumo_jupiter", "linha_cinturao")
 
 
+# ---------------------------------------------------------------- disposição heliocêntrica
+# O Sol fica na origem e cada mundo no raio da sua órbita (comprimido: 24 x a^0,7).
+# Ângulo 0 aponta para a câmera (+z) e cresce para +x. Só a aparência muda aqui:
+# custos e ligações vêm das contas acima.
+def raio_orbita(a: float) -> float:
+    return 24.0 * a**0.7
+
+
+def polar(r: float, graus: float, y: float = 0.0) -> tuple[float, float, float]:
+    t = math.radians(graus)
+    return r * math.sin(t), y, r * math.cos(t)
+
+
+CORPOS: list[dict] = []
+_CENTRO: dict[str, tuple] = {}
+_RAIO: dict[str, float] = {}
+
+
+def corpo(id_: str, nome: str, pos, r: float, **extra) -> None:
+    _CENTRO[id_], _RAIO[id_] = pos, r
+    CORPOS.append(dict(id=id_, name=nome, pos=[round(c, 2) for c in pos], r=r, **extra))
+
+
+def perto(c: str, az: float, d: float, elev: float = 0.0) -> tuple[float, float, float]:
+    """Ponto a distância d do centro do corpo, em azimute e elevação locais."""
+    e = math.radians(elev)
+    x, _, z = polar(d * math.cos(e), az)
+    o = _CENTRO[c]
+    return o[0] + x, o[1] + d * math.sin(e), o[2] + z
+
+
+def por(id_: str, p, c: str = "") -> None:
+    NOS[id_]["pos"] = [round(v, 2) for v in p]
+    if c:
+        NOS[id_]["body"] = c
+
+
+def cadeia(linha: str) -> list[str]:
+    es = [e for e in ARESTAS if e["line"] == linha]
+    return [es[0]["a"]] + [e["b"] for e in es]
+
+
+def curva_polar(linha: str) -> None:
+    """Repõe os nós do meio de uma linha ao longo de uma espiral em torno do Sol."""
+    ids = cadeia(linha)
+    a, b = NOS[ids[0]]["pos"], NOS[ids[-1]]["pos"]
+    ra, rb = math.hypot(a[0], a[2]), math.hypot(b[0], b[2])
+    ta, tb = math.degrees(math.atan2(a[0], a[2])), math.degrees(math.atan2(b[0], b[2]))
+    for k, i in enumerate(ids[1:-1], start=1):
+        t = k / (len(ids) - 1)
+        por(i, polar(ra + (rb - ra) * t, ta + (tb - ta) * t, a[1] + (b[1] - a[1]) * t))
+
+
+def reta(linha: str, inicio: float = 0.0) -> None:
+    ids = cadeia(linha)
+    a, b = NOS[ids[0]]["pos"], NOS[ids[-1]]["pos"]
+    for k, i in enumerate(ids[1:-1], start=1):
+        t = inicio + (1 - inicio) * k / (len(ids) - 1)
+        por(i, [a[j] + (b[j] - a[j]) * t for j in range(3)])
+
+
+def descida(linha: str, c: str, desvio: float = 0.0) -> None:
+    """Da órbita ao sítio por um arco em volta do globo."""
+    ids = cadeia(linha)
+    o = _CENTRO[c]
+    va, vb = ([NOS[i]["pos"][j] - o[j] for j in range(3)] for i in (ids[0], ids[-1]))
+    da, db = math.hypot(*va), math.hypot(*vb)
+    for k, i in enumerate(ids[1:-1], start=1):
+        t = k / (len(ids) - 1)
+        v = [va[j] / da * (1 - t) + vb[j] / db * t for j in range(3)]
+        n = math.hypot(*v)
+        d = da + (db - da) * t + desvio
+        p = [o[j] + v[j] / n * d for j in range(3)]
+        p[0] += desvio * 1.6
+        por(i, p, c)
+
+
+def dispor() -> None:
+    corpo("sol", "Sol", (0, 0, 0), 4.6)
+    corpo("mercurio", "Mercúrio", polar(raio_orbita(0.3871), -100), 1.3, tex="mercurio")
+    corpo("venus", "Vênus", polar(raio_orbita(0.7233), -46), 2.0, tex="venus")
+    corpo("terra", "Terra", polar(raio_orbita(1.0), 0), 2.2, tex="terra")
+    corpo("lua", "Lua", perto("terra", 62, 7.6), 1.25, tex="lua")
+    corpo("marte", "Marte", polar(raio_orbita(1.5237), 38), 2.1, tex="marte")
+    corpo("jupiter", "Júpiter", polar(raio_orbita(5.2) + 4, 131), 5.2, tex="jupiter")
+
+    for i, az, d in [("terra_leo", 0, 3.1), ("terra_van_allen", -10, 4.0), ("terra_partida", 2, 5.0),
+                     ("terra_vizinhanca", -4, 6.4), ("terra_injecao", 6, 8.2), ("terra_reentrada", -24, 4.8)]:
+        por(i, perto("terra", az, d), "terra")
+    por("lua_orbita", perto("lua", -45, 2.1), "lua")
+    por("lua_l1", [(NOS["terra_partida"]["pos"][j] + NOS["lua_orbita"]["pos"][j]) / 2 for j in range(3)])
+    reta("linha_lua")
+    por("lua_shackleton", perto("lua", -30, 1.25, 62), "lua")
+    por("lua_tranquilidade", perto("lua", 35, 1.25, 18), "lua")
+    for s in ("lua_shackleton", "lua_tranquilidade"):
+        descida(f"descida_{s}", "lua")
+
+    for i, az, d in [("marte_vizinhanca", -48, 6.6), ("marte_captura", -26, 5.3), ("marte_orbita_alta", -20, 4.1),
+                     ("marte_orbita", 0, 3.1), ("marte_aerocaptura", -50, 4.7)]:
+        por(i, perto("marte", az, d), "marte")
+    corpo("fobos", "", perto("marte", 80, 3.9), 0.34, tex="fobos")
+    corpo("deimos", "", perto("marte", 58, 5.2), 0.28, tex="deimos")
+    for s in ("fobos", "deimos"):
+        por(s, perto(s, 0, 0.75, 80), s)
+    for s, az, el in [("marte_arcadia", -52, 38), ("marte_valles", 6, 24), ("marte_boreal", 60, 58)]:
+        por(s, perto("marte", az, 2.1, el), "marte")
+        descida(f"descida_{s}", "marte")
+        descida(f"entrada_{s}", "marte", 0.45)
+
+    por("venus_vizinhanca", perto("venus", 58, 6.0), "venus")
+    por("venus_orbita", perto("venus", 0, 3.0), "venus")
+    reta("poco_venus")
+    por("venus_aerocaptura", perto("venus", 12, 5.0), "venus")
+    por("venus_aerostato", perto("venus", -40, 2.3, 42), "venus")
+    descida("descida_venus", "venus")
+    descida("entrada_venus", "venus", 0.5)
+    por("venus_sobrevoo", perto("venus", -38, 5.2), "venus")
+
+    por("mercurio_orbita", perto("mercurio", 0, 2.2), "mercurio")
+    por("mercurio_caloris", perto("mercurio", -55, 1.3, 40), "mercurio")
+    por("mercurio_prokofiev", perto("mercurio", 45, 1.3, 55), "mercurio")
+    for s in ("mercurio_caloris", "mercurio_prokofiev"):
+        descida(f"descida_{s}", "mercurio")
+    ids = cadeia("linha_mercurio")
+    a, b = NOS["venus_sobrevoo"]["pos"], NOS["mercurio_orbita"]["pos"]
+    meio = [i for i in ids if i.startswith("mercurio_captura")]
+    for k, i in enumerate(meio, start=1):
+        t = k / (len(meio) + 1)
+        por(i, [a[j] + (b[j] - a[j]) * t for j in range(3)])
+
+    # Asteroides próximos: raio pela órbita, altura pela inclinação.
+    nea = {"apofis": (-17, 0), "bennu": (-27, 0), "ryugu": (-17, 2.2), "itokawa": (-27, 3.4),
+           "nereu": (-18, 3.4), "eros": (-25, 5.6)}
+    cint = {"vesta": (65, 4.0), "lutecia": (72, 6.0), "hebe": (79, 4.0), "ceres": (86, 5.0), "palas": (92, 7.5),
+            "juno": (98, 7.5), "psique": (103, 4.5), "higia": (110, 6.0), "temis": (118, 6.0)}
+    for gid, tc, tk in (("int", 74, 62), ("med", 94, 85), ("ext", 114, 106)):
+        r = raio_orbita(GRUPOS[gid]["a"])
+        por(f"cinturao_{gid}", polar(r, tc))
+        por(f"cruz_{gid}", polar(r - 3.6, tk))
+        reta(f"ramal_{gid}")
+    por("rumo_jupiter", polar(raio_orbita(5.2) - 6, 127))
+    formas = {"vesta": "vesta", "eros": "eros", "itokawa": "itokawa", "bennu": "bennu", "ryugu": "bennu"}
+    for n, (pid, nome, a, _e, inc, _d, classe, _w, grupo, _gm) in enumerate(PEQUENOS):
+        t, dr = nea.get(pid) or cint[pid]
+        y = min(5.0, raio_orbita(a) * math.sin(math.radians(inc)) * 0.18)
+        c = polar(raio_orbita(a) + dr, t, y)
+        r = {"ceres": 0.95, "vesta": 0.8, "palas": 0.8, "higia": 0.75}.get(pid, 0.6)
+        extra = dict(tex="ceres") if pid == "ceres" else dict(shape=formas.get(pid, f"rocha{n % 3 + 1}"))
+        corpo(pid, "", c, r, **{"class": classe}, **extra)
+        por(pid, (c[0], c[1] + r + 0.55, c[2]), pid)
+        reta(f"ramal_{pid}", 0.3 if grupo == "nea" else 0.0)
+    for e in ARESTAS:
+        if e["line"] in ("linha_terra_marte", "linha_terra_venus", "linha_cinturao", "linha_marte_cinturao"):
+            e["arc"] = 0.45 if e["a"] == "terra_injecao" else 1.0
+    ARESTAS[[k for k, e in enumerate(ARESTAS) if e["line"] == "linha_mercurio"][0]]["arc"] = 1.0
+
+
 # ---------------------------------------------------------------- conferência
 def custo_no_mapa(origem: str) -> dict[str, float]:
     """Menor número de queimas (meia de pouso = 0,5) sem contar pivôs."""
@@ -407,6 +564,7 @@ def conferir() -> list[dict]:
 
 def main() -> None:
     construir()
+    dispor()
     tabela = conferir()
     print(f"{'origem':14} {'destino':20} {'km/s':>6} {'físico':>7} {'mapa':>5} {'erro':>6}")
     pior = 0.0
@@ -421,16 +579,10 @@ def main() -> None:
     dados = dict(
         meta=dict(nome="Sistema interno e cinturão principal", versao=1, queima_kms=QUEIMA,
                   gerado_por="tools/mapgen/mapgen.py", home="terra_leo",
-                  sun=[-13.5, 3.2], orbits=[5.1, 9.3, 13.5, 18.5, 22.0, 26.0, 29.7],
-                  discs=[dict(pos=[0, 5.25], r=0.8, color="2b6cb0", glow="63b3ed"),
-                         dict(pos=[-2.45, 6.65], r=1.0, color="5a6475", glow="a0aec0"),
-                         dict(pos=[5, 9.45], r=2.95, color="b4532a", glow="ed8936"),
-                         dict(pos=[-4.2, 8.5], r=1.9, color="c79a3a", glow="f6e05e"),
-                         dict(pos=[-8.4, 8.25], r=2.15, color="7d7064", glow="b8a99a")],
-                  banners=[dict(text="MERCÚRIO", pos=[-8.4, -0.45]), dict(text="VÊNUS", pos=[-4.2, -0.45]),
-                           dict(text="TERRA", pos=[0, -0.45]), dict(text="LUA", pos=[-2.45, 6.75]),
-                           dict(text="MARTE", pos=[5, -0.45])]
-                  + [dict(text=g["nome"].upper(), pos=[g["x"], -0.45]) for g in GRUPOS.values()]),
+                  bodies=CORPOS,
+                  orbits=[round(raio_orbita(p["a"]), 2) for p in PLANETAS.values()] + [round(raio_orbita(5.2) + 4, 2)],
+                  zones=[dict(solar=z, r=round(raio_orbita(2 ** (-(z - 0.5) / 2)), 2)) for z in range(3, -5, -1)],
+                  belt=[round(raio_orbita(2.15), 2), round(raio_orbita(3.3), 2)]),
         nodes=list(NOS.values()), edges=ARESTAS, validation=tabela)
     saida.write_text(json.dumps(dados, ensure_ascii=False, indent=1), encoding="utf-8")
     print("gravado:", saida)

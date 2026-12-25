@@ -22,7 +22,8 @@ static func from_data(data: Dictionary) -> MapGraph:
 			"id": id,
 			"kind": kind,
 			"name": str(raw.get("name", id)),
-			"pos": Vector2(float(p[0]), float(p[1])),
+			"pos": Vector3(float(p[0]), float(p[1]), float(p[2]) if p.size() > 2 else 0.0),
+			"body": str(raw.get("body", "")),
 			"solar": int(raw.get("solar", 0)),
 			"burn": int(raw.get("burn", 0)),
 			"lander": str(raw.get("lander", "")),
@@ -42,6 +43,7 @@ static func from_data(data: Dictionary) -> MapGraph:
 			"line": str(raw.get("line", "")),
 			"oneway": bool(raw.get("oneway", false)),
 			"aerobrake": bool(raw.get("aerobrake", false)),
+			"arc": float(raw.get("arc", 0.0)),
 		}
 		g.edges.append(e)
 		g.exits[e["a"]].append({"to": e["b"], "edge": index})
