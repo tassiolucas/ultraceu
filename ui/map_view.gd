@@ -23,6 +23,8 @@ const CLASS_COLORS := {
 	"carbono": Color("64748b"), "silicato": Color("c9a66b"),
 	"metal": Color("a8b8cc"), "basalto": Color("b5651d"),
 }
+## Degraus de qualidade da cena 3D: suavização e escala.
+const QUALITY := [[Viewport.MSAA_4X, 1.0], [Viewport.MSAA_2X, 0.85], [Viewport.MSAA_DISABLED, 0.7]]
 ## Vistas prontas: centro, distância e inclinação.
 const VIEWS := {
 	"sistema": [Vector3(10, 0, -2), 150.0, 56.0],
@@ -64,6 +66,18 @@ var _dragging := 0                # 0 nada, 1 mover, 2 girar
 var _drag_dist := 0.0
 var _hover := ""
 var _tween: Tween
+var paused := false               # o hangar cobre o mapa
+var quality := 0
+var _dirty := true
+var _tick := 0
+var _slow := 0
+var _fps_time := 0.0
+var _fps_frames := 0
+var _layer: SubViewport
+var _layer_rect: TextureRect
+var _symbols: MapSymbols
+var _fx: Node2D
+var _routes: ShaderMaterial
 
 
 func _ready() -> void:
@@ -73,20 +87,146 @@ func _ready() -> void:
 	_build_world()
 	for e in db.map.edges:
 		_curves.append(_curve(e))
+	_build_routes()
+	_build_layers()
 	_place_camera()
 
 
 func _process(delta: float) -> void:
-	for s in _spinners:
-		s.rotate_y(delta * 0.05)
+	for sp in _spinners:
+		sp.rotate_y(delta * 0.05)
 	_time += delta
+	_tick += 1
+	var sailing := false
 	if ship_node != "":
 		var goal: Vector3 = db.map.nodes[ship_node]["pos"]
 		_ship_at = goal if _ship_at == Vector3.INF else _ship_at.lerp(goal, 1.0 - exp(-delta * 2.2))
+		sailing = _ship_at.distance_to(goal) > 0.02
 	else:
 		_ship_at = Vector3.INF
-	if hint_node != "" or ship_node != "" or _ship.visible:
-		queue_redraw()
+	if _dirty:
+		_dirty = false
+		_project()
+		_symbols.queue_redraw()
+		_layer.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_place_ship()
+	elif sailing and _tick % 8 == 0:
+		_place_ship()
+	# A foto da nave gira devagar: metade dos quadros basta.
+	if ship_node != "" and not paused and _tick % 2 == 0:
+		_ship_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if not paused:
+		_fx.queue_redraw()
+	_tune(delta)
+
+
+## Avisa que algo mudou e o mapa precisa de nova imagem.
+func refresh() -> void:
+	_dirty = true
+
+
+func _project() -> void:
+	_screen.clear()
+	_hidden.clear()
+	for id: String in db.map.nodes:
+		var p: Vector3 = db.map.nodes[id]["pos"]
+		if _camera.is_position_behind(p):
+			continue
+		_screen[id] = _camera.unproject_position(p)
+		if _behind(p, str(db.map.nodes[id]["body"])):
+			_hidden[id] = true
+
+
+func _place_ship() -> void:
+	if _ship_at != Vector3.INF and not _camera.is_position_behind(_ship_at):
+		_free_offset(_camera.unproject_position(_ship_at))
+
+
+## Se o aparelho não acompanha, baixa a qualidade da cena 3D um degrau por vez.
+## Textos e símbolos continuam nítidos, porque ficam em outra camada.
+func _tune(delta: float) -> void:
+	if delta > 0.5:   # aba escondida ou carregamento
+		_fps_time = 0.0
+		_fps_frames = 0
+		return
+	_fps_time += delta
+	_fps_frames += 1
+	if _fps_time < 2.0:
+		return
+	var fps: float = _fps_frames / _fps_time
+	_fps_time = 0.0
+	_fps_frames = 0
+	_slow = _slow + 1 if fps < 45.0 and _time > 4.0 else 0
+	if _slow >= 2 and quality < QUALITY.size() - 1:
+		_slow = 0
+		_set_quality(quality + 1)
+
+
+func _set_quality(level: int) -> void:
+	quality = level
+	var view: Viewport = get_viewport()
+	view.msaa_3d = QUALITY[level][0]
+	view.scaling_3d_scale = QUALITY[level][1]
+
+
+## Imagem dos símbolos no tamanho real da janela, para os textos ficarem nítidos.
+func _fit_layer() -> void:
+	var logical: Vector2 = get_viewport_rect().size
+	_layer.size = Vector2i((logical * get_viewport().get_screen_transform().get_scale()).ceil())
+	_layer.size_2d_override = Vector2i(logical)
+	_layer_rect.size = logical
+	refresh()
+
+
+func _build_layers() -> void:
+	_layer = SubViewport.new()
+	_layer.transparent_bg = true
+	_layer.disable_3d = true
+	_layer.size_2d_override_stretch = true
+	_layer.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(_layer)
+	_symbols = MapSymbols.new()
+	_symbols.map = self
+	_layer.add_child(_symbols)
+	_layer_rect = TextureRect.new()
+	_layer_rect.texture = _layer.get_texture()
+	_layer_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_layer_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	_layer_rect.material = mat
+	add_child(_layer_rect)
+	_fx = Node2D.new()
+	_fx.draw.connect(_draw_fx)
+	add_child(_fx)
+	get_viewport().size_changed.connect(_fit_layer)
+	_fit_layer()
+
+
+## Todas as rotas comuns numa malha só: uma chamada de desenho, custo zero parado.
+func _build_routes() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in db.map.edges.size():
+		if db.map.edges[i]["aerobrake"]:
+			continue
+		var c: PackedVector3Array = _curves[i]
+		for k in c.size() - 1:
+			var d0: Vector3 = (c[k + 1] - c[maxi(k - 1, 0)]).normalized()
+			var d1: Vector3 = (c[mini(k + 2, c.size() - 1)] - c[k]).normalized()
+			for v: Array in [[c[k], d0, -1.0], [c[k], d0, 1.0], [c[k + 1], d1, 1.0], [c[k], d0, -1.0], [c[k + 1], d1, 1.0], [c[k + 1], d1, -1.0]]:
+				st.set_normal(v[1])
+				st.set_uv(Vector2(v[2], 0))
+				st.add_vertex(v[0])
+	_routes = ShaderMaterial.new()
+	_routes.shader = load("res://ui/rotas.gdshader")
+	_routes.set_shader_parameter("cor", Color(COL_LINE, 0.75))
+	_routes.render_priority = 2
+	var inst := MeshInstance3D.new()
+	inst.mesh = st.commit()
+	inst.material_override = _routes
+	inst.extra_cull_margin = 100.0
+	_world.add_child(inst)
 
 
 # ------------------------------------------------------------------ cena 3D
@@ -125,7 +265,8 @@ func _build_world() -> void:
 	_build_belt()
 	_ship_view = ShipModel.studio(true)
 	_ship_view.size = SHIP_PX * 2
-	_ship_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_ship_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_ship_view.msaa_3d = Viewport.MSAA_2X
 	add_child(_ship_view)
 	_ship = ShipModel.new()
 	_ship_view.add_child(_ship)
@@ -333,7 +474,8 @@ func _place_camera() -> void:
 	var dir := Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p))
 	_camera.position = target + dir * distance
 	_camera.look_at(target)
-	queue_redraw()
+	_routes.set_shader_parameter("largura", 2.2 * clampf(60.0 / distance, 0.45, 1.0))
+	refresh()
 
 
 func go_to(view: String, animate: bool = true) -> void:
@@ -402,7 +544,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if id != _hover:
 				_hover = id
 				node_hovered.emit(id)
-				queue_redraw()
+				refresh()
 
 
 func _zoom_by(factor: float) -> void:
@@ -440,102 +582,6 @@ func _symbol_scale() -> float:
 	return clampf(36.0 / distance, 0.34, 1.15)
 
 
-func _draw() -> void:
-	if db == null or _camera == null:
-		return
-	var g: MapGraph = db.map
-	_screen.clear()
-	_hidden.clear()
-	for id: String in g.nodes:
-		var p: Vector3 = g.nodes[id]["pos"]
-		if _camera.is_position_behind(p):
-			continue
-		_screen[id] = _camera.unproject_position(p)
-		if _behind(p, str(g.nodes[id]["body"])):
-			_hidden[id] = true
-	var on_route: Dictionary = {}
-	for i in range(route.size() - 1):
-		on_route["%s|%s" % [route[i], route[i + 1]]] = true
-		on_route["%s|%s" % [route[i + 1], route[i]]] = true
-	var far: float = clampf(60.0 / distance, 0.45, 1.0)
-	for i in g.edges.size():
-		var e: Dictionary = g.edges[i]
-		if not _screen.has(e["a"]) or not _screen.has(e["b"]):
-			continue
-		var pts := PackedVector2Array()
-		for q in _curves[i]:
-			if not _camera.is_position_behind(q):
-				pts.append(_camera.unproject_position(q))
-		if pts.size() < 2:
-			continue
-		var dim: float = 0.2 if _hidden.has(e["a"]) or _hidden.has(e["b"]) else 1.0
-		if on_route.has("%s|%s" % [e["a"], e["b"]]):
-			draw_polyline(pts, Color(COL_ROUTE, 0.25), 11.0 * far, true)
-			draw_polyline(pts, COL_ROUTE, 4.5 * far, true)
-		elif e["aerobrake"]:
-			var col := Color(COL_HAZARD, 0.6 * dim)
-			draw_dashed_line(pts[0], pts[1], col, 1.8 * far, 6.0)
-			if distance < 70.0 and dim == 1.0:
-				_arrow(pts[0].lerp(pts[1], 0.62), (pts[1] - pts[0]).normalized(), col)
-		else:
-			draw_polyline(pts, Color(COL_LINE, 0.75 * dim), 2.2 * far, true)
-	var s: float = _symbol_scale()
-	for id: String in _screen:
-		if _hidden.has(id):
-			continue
-		draw_set_transform(_screen[id], 0.0, Vector2(s, s))
-		_draw_node(g.nodes[id])
-	draw_set_transform(Vector2.ZERO)
-	_draw_labels()
-	_draw_ship()
-
-
-func _draw_labels() -> void:
-	var taken: Array[Rect2] = []
-	for id: String in _bodies:
-		var b: Dictionary = _bodies[id]
-		if str(b["name"]) == "" or _camera.is_position_behind(b["pos"]):
-			continue
-		var top: Vector2 = _camera.unproject_position(b["pos"] + _camera.basis.y * float(b["r"]) * 1.12)
-		var size: int = 19 if distance < 90.0 else 15
-		var w: float = _font.get_string_size(str(b["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-		_put(str(b["name"]).to_upper(), top + Vector2(-w / 2.0, -6), size, Color("ffe9b8"))
-		taken.append(Rect2(top + Vector2(-w / 2.0, -6.0 - size), Vector2(w, size + 4)))
-	var order: Array[String] = []
-	for id: String in _screen:
-		if not _hidden.has(id):
-			order.append(id)
-	var rank := func(id: String) -> int:
-		if id == selected or id == hint_node or id == _hover:
-			return 0
-		return {"sitio": 1, "orbita": 2, "polo": 3, "lagrange": 4, "sobrevoo": 4, "cinturao": 5, "limite": 5}.get(str(db.map.nodes[id]["kind"]), 9)
-	order.sort_custom(func(a: String, b: String) -> bool: return rank.call(a) < rank.call(b))
-	var s: float = _symbol_scale()
-	var limit: int = 1 if distance > 100.0 else (3 if distance > 62.0 else 5)
-	for id in order:
-		var r: int = rank.call(id)
-		if r > limit:
-			break
-		var n: Dictionary = db.map.nodes[id]
-		var size: int = 14 if r == 0 else 12
-		var text: String = str(n["name"])
-		var w: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-		var p: Vector2 = _screen[id]
-		var gap: float = 20.0 * s
-		# Tenta à direita, à esquerda, embaixo e em cima; se nada couber, omite.
-		for at: Vector2 in [Vector2(gap + 4, 5), Vector2(-w - gap - 4, 5), Vector2(-w / 2.0, gap + 14), Vector2(-w / 2.0, -gap - 4)]:
-			var box := Rect2(p + at + Vector2(-2, -size), Vector2(w + 4, size + 4))
-			var free := true
-			for t in taken:
-				if t.intersects(box):
-					free = false
-					break
-			if free or r == 0:
-				_put(text, p + at, size, Color.WHITE if r == 0 else COL_TEXT)
-				taken.append(box)
-				break
-
-
 ## Lugar para o balão da nave que cubra menos pontos do mapa e fuja dos painéis.
 ## Só troca de lado quando o ganho é claro, para não ficar pulando.
 func _free_offset(at: Vector2) -> Vector2:
@@ -565,27 +611,32 @@ func _free_offset(at: Vector2) -> Vector2:
 	return best
 
 
+## Camada que se mexe: o anel do próximo passo e o balão da nave.
+func _draw_fx() -> void:
+	if hint_node != "" and _screen.has(hint_node) and not _hidden.has(hint_node):
+		var k: float = _symbol_scale()
+		var pulse: float = (27.0 + 4.0 * sin(_time * 5.0)) * k
+		_fx.draw_arc(_screen[hint_node], pulse, 0.0, TAU, 40, Color("faf089"), 3.5 * k, true)
+		_fx.draw_arc(_screen[hint_node], pulse + 7.0 * k, 0.0, TAU, 40, Color(0.98, 0.94, 0.54, 0.35), 2.0 * k, true)
+	_draw_ship()
+
+
 func _draw_ship() -> void:
 	_ship.visible = ship_node != "" and _ship_at != Vector3.INF and not _camera.is_position_behind(_ship_at)
-	if base_node != "" and _screen.has(base_node) and not _hidden.has(base_node):
-		var c: Vector2 = _screen[base_node] + Vector2(-20, -16)
-		draw_rect(Rect2(c - Vector2(6, 6), Vector2(12, 12)), COL_BG)
-		draw_rect(Rect2(c - Vector2(6, 6), Vector2(12, 12)), COL_HUB, false, 2.0)
-		draw_line(c - Vector2(12, 0), c + Vector2(12, 0), COL_HUB, 2.0)
 	if not _ship.visible:
 		return
 	# A nave é fotografada num estúdio à parte e entra por cima do mapa, ligada
 	# ao ponto onde está. Assim linhas e símbolos nunca a escondem.
 	_ship.rotation = Vector3(0.0, 0.55 + 0.35 * sin(_time * 0.35), 0.06 * sin(_time * 0.7))
 	var at: Vector2 = _camera.unproject_position(_ship_at)
-	_ship_off = _ship_off.lerp(_free_offset(at), 0.12)
+	_ship_off = _ship_off.lerp(_ship_goal, 0.12)
 	var center: Vector2 = at + _ship_off + Vector2(0.0, 3.0 * sin(_time * 1.6))
 	var dir: Vector2 = (center - at).normalized()
-	draw_arc(at, 17.0, 0.0, TAU, 40, COL_SHIP, 2.5, true)
-	draw_line(at + dir * 17.0, center - dir * 44.0, COL_SHIP, 1.5, true)
-	draw_circle(center, 62.0, Color(0.04, 0.07, 0.13, 0.72))
-	draw_arc(center, 62.0, 0.0, TAU, 64, Color(COL_SHIP, 0.55), 1.5, true)
-	draw_texture_rect(_ship_view.get_texture(), Rect2(center - Vector2(SHIP_PX) * 0.5, SHIP_PX), false)
+	_fx.draw_arc(at, 17.0, 0.0, TAU, 40, COL_SHIP, 2.5, true)
+	_fx.draw_line(at + dir * 17.0, center - dir * 44.0, COL_SHIP, 1.5, true)
+	_fx.draw_circle(center, 62.0, Color(0.04, 0.07, 0.13, 0.72))
+	_fx.draw_arc(center, 62.0, 0.0, TAU, 64, Color(COL_SHIP, 0.55), 1.5, true)
+	_fx.draw_texture_rect(_ship_view.get_texture(), Rect2(center - Vector2(SHIP_PX) * 0.5, SHIP_PX), false)
 
 
 ## Tamanho de um pixel da tela, em unidades do mundo, na profundidade do ponto.
@@ -594,87 +645,3 @@ func _pixel_at(p: Vector3) -> float:
 	return depth * 2.0 * tan(deg_to_rad(_camera.fov / 2.0)) / get_viewport_rect().size.y
 
 
-func _draw_node(n: Dictionary) -> void:
-	var p := Vector2.ZERO
-	var id: String = n["id"]
-	var kind: String = n["kind"]
-	if reach.has(id):
-		draw_circle(p, 18.0, Color(COL_ROUTE, 0.16))
-		draw_arc(p, 18.0, 0.0, TAU, 36, COL_ROUTE, 2.0, true)
-	if id == selected:
-		draw_arc(p, 23.0, 0.0, TAU, 36, Color("faf089"), 2.5, true)
-	match kind:
-		"orbita":
-			draw_circle(p, 9.0, COL_BG)
-			draw_arc(p, 9.0, 0.0, TAU, 28, COL_ORBIT, 2.5, true)
-		"queima":
-			draw_circle(p, 8.0, COL_BURN)
-		"pouso":
-			var tri := PackedVector2Array([p + Vector2(-9, -7), p + Vector2(9, -7), p + Vector2(0, 9)])
-			if str(n["lander"]) == "inteiro":
-				draw_colored_polygon(tri, COL_LANDER)
-			else:
-				draw_colored_polygon(tri, COL_BG)
-				tri.append(tri[0])
-				draw_polyline(tri, COL_LANDER, 2.0, true)
-		"polo", "lagrange":
-			draw_circle(p, 10.0, COL_BURN if int(n["burn"]) > 0 else COL_BG)
-			draw_arc(p, 10.0, 0.0, TAU, 28, COL_HUB, 2.5, true)
-			draw_circle(p, 3.5, COL_HUB)
-		"hohmann":
-			draw_circle(p, 8.0, COL_BG)
-			draw_arc(p, 8.0, 0.0, TAU, 24, COL_ORBIT, 1.5, true)
-			draw_line(p + Vector2(-5, -5), p + Vector2(5, 5), COL_ORBIT, 1.5, true)
-			draw_line(p + Vector2(-5, 5), p + Vector2(5, -5), COL_ORBIT, 1.5, true)
-		"aerofreio":
-			var warn := PackedVector2Array([p + Vector2(0, -10), p + Vector2(10, 8), p + Vector2(-10, 8)])
-			draw_colored_polygon(warn, COL_BG)
-			warn.append(warn[0])
-			draw_polyline(warn, COL_HAZARD, 2.0, true)
-			draw_line(p + Vector2(0, -3), p + Vector2(0, 3), COL_HAZARD, 2.0)
-		"cinturao":
-			draw_circle(p, 9.0, COL_RAD.darkened(0.55))
-			draw_arc(p, 9.0, 0.0, TAU, 28, COL_RAD, 2.0, true)
-			draw_arc(p, 4.0, 0.0, TAU, 16, COL_RAD, 1.5, true)
-		"sobrevoo":
-			draw_circle(p, 11.0, COL_FLYBY)
-			_text(p + Vector2(0, 4), "+%d" % int(n["flyby"]), 12, COL_BG, 30.0)
-		"sitio":
-			_draw_site(p, n["site"])
-		_:
-			draw_circle(p, 5.0, COL_LINE.lightened(0.3))
-	if id == hint_node:
-		var pulse: float = 27.0 + 4.0 * sin(_time * 5.0)
-		draw_arc(p, pulse, 0.0, TAU, 40, Color("faf089"), 3.5, true)
-		draw_arc(p, pulse + 7.0, 0.0, TAU, 40, Color(0.98, 0.94, 0.54, 0.35), 2.0, true)
-	if reach.has(id) and distance < 70.0:
-		var leg: Flight.Leg = reach[id]
-		draw_string(_font, Vector2(15, -12), str(leg.spent()), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, COL_ROUTE)
-
-
-func _draw_site(p: Vector2, site: Dictionary) -> void:
-	var hexagon := PackedVector2Array()
-	for k in 6:
-		hexagon.append(p + Vector2.from_angle(TAU * float(k) / 6.0 + PI / 6.0) * 16.0)
-	var col: Color = CLASS_COLORS.get(str(site.get("class", "")), Color.GRAY)
-	draw_colored_polygon(hexagon, col)
-	hexagon.append(hexagon[0])
-	draw_polyline(hexagon, Color(1, 1, 1, 0.75), 1.5, true)
-	_text(p + Vector2(0, 5), str(int(site.get("size", 1))), 14, Color.WHITE, 30.0)
-	var drops: int = int(site.get("water", 0))
-	for k in drops:
-		draw_circle(p + Vector2((float(k) - float(drops - 1) / 2.0) * 7.0, 20.0), 2.6, Color("63b3ed"))
-
-
-func _text(center: Vector2, text: String, size: int, color: Color, width: float) -> void:
-	draw_string(_font, center - Vector2(width / 2.0, 0), text, HORIZONTAL_ALIGNMENT_CENTER, width, size, color)
-
-
-func _arrow(at: Vector2, dir: Vector2, color: Color) -> void:
-	var side: Vector2 = dir.orthogonal() * 5.0
-	draw_colored_polygon(PackedVector2Array([at + dir * 8.0, at - dir * 4.0 + side, at - dir * 4.0 - side]), color)
-
-
-func _put(text: String, at: Vector2, size: int, color: Color) -> void:
-	draw_string_outline(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(0.01, 0.02, 0.05, 0.85))
-	draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)

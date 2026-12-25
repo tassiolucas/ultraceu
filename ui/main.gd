@@ -415,6 +415,7 @@ func _refresh() -> void:
 	map_view.ship_node = "" if ship.modules.is_empty() else ship.node
 	map_view.base_node = p.base().node
 	map_view.set_ship(ship)
+	map_view.refresh()
 
 	lbl_status.text = "Ano %d      Água %d" % [state.year, p.water]
 	(btns["income"] as Button).disabled = p.operation_done
@@ -468,7 +469,7 @@ func _show_mission() -> void:
 	for key: String in btns:
 		(btns[key] as Button).remove_theme_color_override("font_color")
 	if list.is_empty():
-		map_view.queue_redraw()
+		map_view.refresh()
 		return
 	if Mission.lost(state) and state.mission_step < list.size():
 		lbl_mission.text = "MISSÃO · %s" % str(m["title"]).to_upper()
@@ -489,7 +490,7 @@ func _show_mission() -> void:
 		if key == "fly1" and options.size() < 2:
 			key = "fly0"
 		_hint_button(key)
-	map_view.queue_redraw()
+	map_view.refresh()
 
 
 func _hint_button(key: String) -> void:
@@ -506,7 +507,7 @@ func _show_destination() -> void:
 	dest_card.visible = selected != ""
 	chk_safety.visible = false
 	if selected == "":
-		map_view.queue_redraw()
+		map_view.refresh()
 		return
 	var n: Dictionary = db.map.nodes[selected]
 	var out: PackedStringArray = []
@@ -544,12 +545,13 @@ func _show_destination() -> void:
 		for r in why.reasons:
 			out.append("[color=#%s]%s[/color]" % [COL_WARN, r.text()])
 	txt_dest.text = "\n".join(out)
-	map_view.queue_redraw()
+	map_view.refresh()
 
 
 # ------------------------------------------------------------------ hangar
 func _toggle_hangar() -> void:
 	hangar.visible = not hangar.visible
+	map_view.paused = hangar.visible
 	if hangar.visible:
 		_fill_hangar()
 

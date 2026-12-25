@@ -41,6 +41,12 @@ Atualizado em 25/12/2026.
 - Hangar com a nave girando, resumo de empuxo por motor e imagem em cada cartão.
 - No mapa, a nave aparece num balão próprio, que procura o lugar mais livre.
 
+## Feito (v0.4.1, 25/12): desempenho
+
+- Símbolos e nomes do mapa em `ui/map_symbols.gd`, redesenhados só quando algo muda; rotas comuns numa malha única.
+- Medido no Chrome com o mapa parado: de 27 para 7 ms de processador por quadro e de 862 para 117 chamadas de desenho.
+- A cena 3D baixa de qualidade sozinha, em até dois degraus, se ficar abaixo de 45 quadros por segundo.
+
 ## Limites conhecidos
 
 - Ângulos dos mundos são de composição, não de uma data real; asteroides do cinturão ficam um pouco afastados do seu raio para dar leitura.
