@@ -47,6 +47,15 @@ Atualizado em 25/12/2026.
 - Medido no Chrome com o mapa parado: de 27 para 7 ms de processador por quadro e de 862 para 117 chamadas de desenho.
 - A cena 3D baixa de qualidade sozinha, em até dois degraus, se ficar abaixo de 45 quadros por segundo.
 
+## Feito (v0.5, 25/12): interface para toque
+
+- `ui/main.gd` só controla; `ui/hud.gd` cuida do mapa, `ui/hangar.gd` da montagem e `ui/style.gd` das cores, ícones e fonte.
+- Medidas em pontos, com alvo de toque de 48. Mesma interface em pé, deitada e no computador.
+- Pinça aproxima no ponto dos dedos e gira; um dedo arrasta; tocar no vazio fecha o painel.
+- Um painel deslizante só: destino, nave, atalhos do mapa, menu e diário. Medidor de combustível em queimas.
+- A nave percorre a rota voada e a câmera acompanha.
+- Hangar em tela cheia, nave que gira no dedo e cartões que viram para explicar a peça.
+
 ## Limites conhecidos
 
 - Ângulos dos mundos são de composição, não de uma data real; asteroides do cinturão ficam um pouco afastados do seu raio para dar leitura.

@@ -130,7 +130,7 @@
     "steps": [
      {
       "title": "Abasteça a nave",
-      "text": "Aperte [b]+1 tanque[/b] quatro vezes.",
+      "text": "Toque no [b]+[/b] do tanque quatro vezes.",
       "why": "Água é o dinheiro e também o combustível. Cada tanque sai da sua reserva na base.",
       "done": {
        "type": "fuel",
@@ -140,7 +140,7 @@
      },
      {
       "title": "Escolha o destino",
-      "text": "No mapa, clique na [b]Órbita baixa de Marte[/b], o círculo com o anel amarelo.",
+      "text": "No mapa, toque na [b]Órbita baixa de Marte[/b], com o anel amarelo.",
       "why": "Os anéis verdes mostram até onde a nave chega neste ano com o combustível que tem.",
       "done": {
        "type": "select",
@@ -152,7 +152,7 @@
      },
      {
       "title": "Voe até Marte",
-      "text": "No painel da direita, aperte [b]Rota segura[/b].",
+      "text": "Toque em [b]Rota segura[/b].",
       "why": "São duas queimas: uma para sair da Terra e outra para frear em Marte. Cada queima gasta 9 passos de combustível desta nave.",
       "done": {
        "type": "at",
@@ -165,7 +165,7 @@
      },
      {
       "title": "Passe o ano",
-      "text": "Aperte [b]Encerrar ano[/b], lá em cima.",
+      "text": "Toque em [b]Passar ano[/b].",
       "why": "Cada nave voa uma vez por ano. Um turno do jogo vale um ano.",
       "done": {
        "type": "year",
@@ -175,7 +175,7 @@
      },
      {
       "title": "Desça à superfície",
-      "text": "Clique em [b]Valles Marineris[/b], marque [b]Margem de segurança[/b] e aperte [b]Voar[/b].",
+      "text": "Toque em [b]Valles Marineris[/b], ligue a [b]Margem de segurança[/b] e toque em [b]Voar[/b].",
       "why": "A atmosfera freia a nave de graça, mas rola um dado: com 1, a nave se perde. A margem de segurança custa 4 de água e dispensa o dado.",
       "done": {
        "type": "site",
@@ -185,7 +185,7 @@
      }
     ],
     "win": "A tripulação está em Marte. Para voltar seria preciso empuxo maior que a gravidade 10 e mais 18 passos de combustível: é para isso que servirá a água do próprio planeta.",
-    "lost": "A nave se perdeu. Aperte [b]Recomeçar[/b] e tente de novo; desta vez, use a margem de segurança."
+    "lost": "A nave se perdeu. Toque em [b]Recomeçar[/b] e tente de novo; desta vez, use a margem de segurança."
    }
   }
  }

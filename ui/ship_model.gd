@@ -54,7 +54,7 @@ static func studio(transparent: bool) -> SubViewport:
 ## Enquadra a nave inteira, em qualquer giro, numa imagem com esta proporção.
 func frame(cam: Camera3D, aspect: float) -> void:
 	var tall: float = height + span * 0.4
-	var dist: float = maxf(tall, span * 1.05 / aspect) * 1.75 + span * 0.2
+	var dist: float = maxf(tall, span * 1.4 / aspect) * 1.75 + span * 0.2
 	cam.look_at_from_position(Vector3(0, 0.3, 0.954) * dist, Vector3.ZERO)
 
 

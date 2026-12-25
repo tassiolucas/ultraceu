@@ -4,7 +4,8 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform vec4 cor : source_color = vec4(0.44, 0.53, 0.71, 0.75);
-uniform float largura = 2.2;   // em pixels da interface (900 de altura)
+uniform float largura = 2.2;
+uniform float altura = 900.0;   // da interface; a largura está nos mesmos pixels
 varying float lado;
 
 void vertex() {
@@ -17,7 +18,7 @@ void vertex() {
 	vec2 n = vec2(-d.y, d.x);
 	n.x /= prop;
 	lado = UV.x;
-	a.xy += n * UV.x * (largura + 1.5) / 900.0 * a.w;
+	a.xy += n * UV.x * (largura + 1.5) / altura * a.w;
 	POSITION = a;
 }
 

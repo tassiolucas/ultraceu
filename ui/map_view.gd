@@ -55,6 +55,8 @@ var _camera: Camera3D
 var _world: Node3D
 var _ship: ShipModel
 var _ship_view: SubViewport
+var _voyage := PackedVector3Array()
+var _voyage_speed := 10.0
 var _ship_goal := Vector2(-90, 90)
 var _ship_off := Vector2(-90, 90)
 var _spinners: Array[Node3D] = []
@@ -62,12 +64,17 @@ var _bodies: Dictionary = {}      # id -> {pos, r, name}
 var _curves: Array[PackedVector3Array] = []
 var _screen: Dictionary = {}      # id -> posição na tela (só os visíveis)
 var _hidden: Dictionary = {}      # id -> atrás do próprio mundo
+var _touches: Dictionary = {}     # dedo -> posição
+var _pinching := false
 var _dragging := 0                # 0 nada, 1 mover, 2 girar
 var _drag_dist := 0.0
 var _hover := ""
 var _tween: Tween
+var compact := false              # tela de celular
+var free_area := Rect2(450, 140, 1000, 650)   # onde não há painéis por cima
 var paused := false               # o hangar cobre o mapa
 var quality := 0
+var base_scale := 1.0              # telas muito densas não precisam de todos os pixels na cena 3D
 var _dirty := true
 var _tick := 0
 var _slow := 0
@@ -81,7 +88,7 @@ var _routes: ShaderMaterial
 
 
 func _ready() -> void:
-	_font = ThemeDB.fallback_font
+	_font = Style.font(600)
 	_world = Node3D.new()
 	add_child(_world)
 	_build_world()
@@ -100,8 +107,12 @@ func _process(delta: float) -> void:
 	var sailing := false
 	if ship_node != "":
 		var goal: Vector3 = db.map.nodes[ship_node]["pos"]
-		_ship_at = goal if _ship_at == Vector3.INF else _ship_at.lerp(goal, 1.0 - exp(-delta * 2.2))
-		sailing = _ship_at.distance_to(goal) > 0.02
+		if not _voyage.is_empty():
+			_advance_voyage(delta)
+			sailing = true
+		else:
+			_ship_at = goal if _ship_at == Vector3.INF else _ship_at.lerp(goal, 1.0 - exp(-delta * 4.0))
+			sailing = _ship_at.distance_to(goal) > 0.02
 	else:
 		_ship_at = Vector3.INF
 	if _dirty:
@@ -118,6 +129,40 @@ func _process(delta: float) -> void:
 	if not paused:
 		_fx.queue_redraw()
 	_tune(delta)
+
+
+## A nave percorre a rota voada, trecho por trecho, e a câmera vai atrás.
+func sail(path: Array) -> void:
+	_voyage = PackedVector3Array()
+	for leg: Flight.Leg in path:
+		if leg.edge_in < 0:
+			continue
+		var pts: PackedVector3Array = _curves[leg.edge_in].duplicate()
+		var here: Vector3 = db.map.nodes[leg.node]["pos"]
+		if pts[0].distance_to(here) < pts[pts.size() - 1].distance_to(here):
+			pts.reverse()
+		_voyage.append_array(pts)
+	if _voyage.is_empty():
+		return
+	var total := 0.0
+	for i in range(1, _voyage.size()):
+		total += _voyage[i].distance_to(_voyage[i - 1])
+	_voyage_speed = maxf(4.0, total / 2.6)
+	_ship_at = _voyage[0]
+	_move_camera(_voyage[_voyage.size() - 1], distance, pitch, yaw, true, 2.8)
+
+
+func _advance_voyage(delta: float) -> void:
+	var left: float = _voyage_speed * delta
+	while not _voyage.is_empty() and left > 0.0:
+		var d: float = _ship_at.distance_to(_voyage[0])
+		if d <= left:
+			_ship_at = _voyage[0]
+			_voyage.remove_at(0)
+			left -= d
+		else:
+			_ship_at = _ship_at.move_toward(_voyage[0], left)
+			left = 0.0
 
 
 ## Avisa que algo mudou e o mapa precisa de nova imagem.
@@ -162,11 +207,17 @@ func _tune(delta: float) -> void:
 		_set_quality(quality + 1)
 
 
+## Pixels reais por ponto da interface: acima de 1,5 a cena 3D não ganha nada visível.
+func set_density(dense: float) -> void:
+	base_scale = clampf(1.5 / maxf(0.1, dense), 0.45, 1.0)
+	_set_quality(quality)
+
+
 func _set_quality(level: int) -> void:
 	quality = level
 	var view: Viewport = get_viewport()
 	view.msaa_3d = QUALITY[level][0]
-	view.scaling_3d_scale = QUALITY[level][1]
+	view.scaling_3d_scale = QUALITY[level][1] * base_scale
 
 
 ## Imagem dos símbolos no tamanho real da janela, para os textos ficarem nítidos.
@@ -474,20 +525,50 @@ func _place_camera() -> void:
 	var dir := Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p))
 	_camera.position = target + dir * distance
 	_camera.look_at(target)
-	_routes.set_shader_parameter("largura", 2.2 * clampf(60.0 / distance, 0.45, 1.0))
+	_routes.set_shader_parameter("largura", 2.2 * clampf(60.0 / apparent(), 0.6, 1.0))
+	_routes.set_shader_parameter("altura", get_viewport_rect().size.y)
 	refresh()
 
 
 func go_to(view: String, animate: bool = true) -> void:
 	var v: Array = VIEWS[view]
-	_move_camera(v[0], v[1], v[2], 0.0, animate)
+	_move_camera(v[0], v[1] * fit(), v[2], 0.0, animate)
 
 
-func center_on(id: String) -> void:
-	_move_camera(db.map.nodes[id]["pos"], minf(distance, 30.0), pitch, yaw, true)
+## Em tela em pé, a câmera recua para caber a mesma largura de mapa.
+func fit() -> float:
+	var r: Vector2 = get_viewport_rect().size
+	return clampf(1.15 / (r.x / r.y), 0.85, 2.15)
 
 
-func _move_camera(to: Vector3, dist: float, pit: float, yw: float, animate: bool) -> void:
+## Área sem painéis por cima. Quando ela muda, a nave procura outro lugar.
+func set_free_area(area: Rect2) -> void:
+	if area.position.distance_to(free_area.position) + area.end.distance_to(free_area.end) > 4.0:
+		free_area = area
+		if _camera != null:
+			_place_ship()
+
+
+## Move o mapa só o necessário para o ponto aparecer fora dos painéis.
+func reveal(id: String, area: Rect2) -> void:
+	if not _screen.has(id):
+		center_on(id)
+		return
+	var at: Vector2 = _camera.unproject_position(db.map.nodes[id]["pos"])
+	var to: Vector2 = at.clamp(area.position, area.end)
+	if at.distance_to(to) < 2.0:
+		return
+	var from: Variant = _ground(at)
+	var goal: Variant = _ground(area.get_center().lerp(to, 0.5))
+	if from != null and goal != null:
+		_move_camera(target + (from as Vector3) - (goal as Vector3), distance, pitch, yaw, true, 0.45)
+
+
+func center_on(id: String, dist: float = 26.0) -> void:
+	_move_camera(db.map.nodes[id]["pos"], minf(distance, dist * fit()), pitch, yaw, true)
+
+
+func _move_camera(to: Vector3, dist: float, pit: float, yw: float, animate: bool, time: float = 0.9) -> void:
 	if _tween != null:
 		_tween.kill()
 	var from := [target, distance, pitch, yaw]
@@ -502,44 +583,56 @@ func _move_camera(to: Vector3, dist: float, pit: float, yw: float, animate: bool
 		return
 	_tween = create_tween()
 	_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	_tween.tween_method(step, 0.0, 1.0, 0.9)
+	_tween.tween_method(step, 0.0, 1.0, time)
 
 
 # ------------------------------------------------------------------ entrada
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
+	if event is InputEventScreenTouch:
+		var st := event as InputEventScreenTouch
+		if st.pressed:
+			_touches[st.index] = st.position
+			if _touches.size() == 2:
+				_pinching = true
+				_dragging = 0
+				_stop_tween()
+	elif event is InputEventScreenDrag:
+		_pinch(event as InputEventScreenDrag)
+	elif event is InputEventMagnifyGesture:
+		_zoom_at((event as InputEventMagnifyGesture).position, 1.0 / (event as InputEventMagnifyGesture).factor)
+	elif event is InputEventPanGesture:
+		_pan(-(event as InputEventPanGesture).delta * 12.0)
+	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_zoom_by(1.0 / 1.12)
+			_zoom_at(mb.position, 1.0 / 1.12)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_zoom_by(1.12)
+			_zoom_at(mb.position, 1.12)
+		elif _pinching:
+			return   # o dedo que sobra de uma pinça não arrasta nem clica
 		elif mb.button_index == MOUSE_BUTTON_LEFT or mb.button_index == MOUSE_BUTTON_RIGHT:
 			if mb.pressed:
 				_dragging = 2 if mb.button_index == MOUSE_BUTTON_RIGHT or mb.shift_pressed else 1
 				_drag_dist = 0.0
 			else:
+				var was: int = _dragging
 				_dragging = 0
-				if _drag_dist < 8.0 and mb.button_index == MOUSE_BUTTON_LEFT:
-					var id: String = _node_at(mb.position)
-					if id != "":
-						node_clicked.emit(id)
-	elif event is InputEventMouseMotion:
+				if was > 0 and _drag_dist < 10.0 and mb.button_index == MOUSE_BUTTON_LEFT:
+					node_clicked.emit(_node_at(mb.position))
+	elif event is InputEventMouseMotion and not _pinching:
 		var mm := event as InputEventMouseMotion
 		if _dragging > 0:
 			_drag_dist += mm.relative.length()
-			if _tween != null:
-				_tween.kill()
+			if _drag_dist < 10.0:
+				return   # tremor do dedo ainda é toque, não arrasto
+			_stop_tween()
 			if _dragging == 2:
 				yaw -= mm.relative.x * 0.25
 				pitch = clampf(pitch + mm.relative.y * 0.2, 14.0, 88.0)
+				_place_camera()
 			else:
-				var k: float = distance * 2.0 * tan(deg_to_rad(_camera.fov / 2.0)) / get_viewport_rect().size.y
-				var y: float = deg_to_rad(yaw)
-				target -= Vector3(cos(y), 0, -sin(y)) * mm.relative.x * k
-				target -= Vector3(sin(y), 0, cos(y)) * mm.relative.y * k / maxf(0.35, sin(deg_to_rad(pitch)))
-				target = target.limit_length(95.0)
-			_place_camera()
-		else:
+				_pan(mm.relative)
+		elif mm.device != InputEvent.DEVICE_ID_EMULATION:
 			var id: String = _node_at(mm.position)
 			if id != _hover:
 				_hover = id
@@ -547,20 +640,71 @@ func _unhandled_input(event: InputEvent) -> void:
 				refresh()
 
 
-func _zoom_by(factor: float) -> void:
+## O fim do toque é visto aqui, porque o dedo pode sair por cima de um botão.
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and not (event as InputEventScreenTouch).pressed:
+		_touches.erase((event as InputEventScreenTouch).index)
+		if _touches.is_empty():
+			set_deferred("_pinching", false)
+
+
+## Dois dedos: afastar aproxima, girar gira, arrastar juntos move.
+func _pinch(drag: InputEventScreenDrag) -> void:
+	if not _touches.has(drag.index):
+		return
+	var keys: Array = _touches.keys()
+	if not _pinching or keys.size() < 2 or not (drag.index == keys[0] or drag.index == keys[1]):
+		_touches[drag.index] = drag.position
+		return
+	var a0: Vector2 = _touches[keys[0]]
+	var b0: Vector2 = _touches[keys[1]]
+	_touches[drag.index] = drag.position
+	var a1: Vector2 = _touches[keys[0]]
+	var b1: Vector2 = _touches[keys[1]]
+	yaw += rad_to_deg((b0 - a0).angle_to(b1 - a1))
+	_pan((a1 + b1) * 0.5 - (a0 + b0) * 0.5)
+	_zoom_at((a1 + b1) * 0.5, maxf(20.0, a0.distance_to(b0)) / maxf(20.0, a1.distance_to(b1)))
+
+
+func _stop_tween() -> void:
 	if _tween != null:
 		_tween.kill()
-	distance = clampf(distance * factor, 9.0, 210.0)
+
+
+func _pan(by: Vector2) -> void:
+	var k: float = distance * 2.0 * tan(deg_to_rad(_camera.fov / 2.0)) / get_viewport_rect().size.y
+	var y: float = deg_to_rad(yaw)
+	target -= Vector3(cos(y), 0, -sin(y)) * by.x * k
+	target -= Vector3(sin(y), 0, cos(y)) * by.y * k / maxf(0.35, sin(deg_to_rad(pitch)))
+	target = target.limit_length(95.0)
 	_place_camera()
+
+
+## Aproxima mantendo parado o ponto do mapa que está sob os dedos ou o cursor.
+func _zoom_at(at: Vector2, factor: float) -> void:
+	_stop_tween()
+	var before: Variant = _ground(at)
+	distance = clampf(distance * factor, 7.0, 260.0)
+	_place_camera()
+	var after: Variant = _ground(at)
+	if before != null and after != null:
+		target = (target + (before as Vector3) - (after as Vector3)).limit_length(95.0)
+		_place_camera()
+
+
+func _ground(at: Vector2) -> Variant:
+	return Plane(Vector3.UP, target.y).intersects_ray(_camera.project_ray_origin(at), _camera.project_ray_normal(at))
 
 
 func _node_at(at: Vector2) -> String:
 	var best := ""
-	var best_d := 22.0
+	var best_d := 34.0 if DisplayServer.is_touchscreen_available() else 24.0
 	for id: String in _screen:
 		if _hidden.has(id):
 			continue
 		var d: float = at.distance_to(_screen[id])
+		if id == hint_node:
+			d *= 0.5   # o alvo da missão ganha a disputa quando há vizinhos colados
 		if d < best_d:
 			best_d = d
 			best = id
@@ -579,30 +723,35 @@ func _behind(p: Vector3, body: String) -> bool:
 
 
 func _symbol_scale() -> float:
-	return clampf(36.0 / distance, 0.34, 1.15)
+	return clampf(36.0 / apparent(), 0.42 if compact else 0.34, 1.15)
+
+
+## Distância equivalente numa tela de 900 de altura: em tela menor, tudo parece mais longe.
+func apparent() -> float:
+	return distance * 900.0 / maxf(300.0, get_viewport_rect().size.y)
 
 
 ## Lugar para o balão da nave que cubra menos pontos do mapa e fuja dos painéis.
 ## Só troca de lado quando o ganho é claro, para não ficar pulando.
 func _free_offset(at: Vector2) -> Vector2:
-	var area: Vector2 = get_viewport_rect().size
+	var k: float = _ship_scale()
 	var best: Vector2 = _ship_goal
 	var best_cost := INF
 	for i in 16:
-		var off: Vector2 = Vector2.from_angle(TAU * float(i % 8) / 8.0 + 0.4) * (125.0 if i < 8 else 175.0)
+		var off: Vector2 = Vector2.from_angle(TAU * float(i % 8) / 8.0 + 0.4) * (125.0 if i < 8 else 175.0) * k
 		var c: Vector2 = at + off
 		var cost: float = 0.0 if i < 8 else 0.5
 		for id: String in _screen:
-			if not _hidden.has(id) and c.distance_to(_screen[id]) < 78.0:
+			if not _hidden.has(id) and c.distance_to(_screen[id]) < 16.0 + 62.0 * k:
 				cost += 1.0
 		for b: Dictionary in _bodies.values():
 			if not _camera.is_position_behind(b["pos"]):
 				var disc: float = float(b["r"]) / _pixel_at(b["pos"])
 				if disc > 25.0 and c.distance_to(_camera.unproject_position(b["pos"])) < disc + 50.0:
 					cost += 1.5
-		if c.x < 450.0 or c.x > area.x - 80.0 or c.y < 140.0 or c.y > area.y - 110.0:
-			cost += 6.0
-		if off.is_equal_approx(_ship_goal):
+		if not free_area.has_point(c):
+			cost += 12.0
+		if off.distance_to(_ship_goal) < 1.0:
 			cost -= 1.2
 		if cost < best_cost:
 			best_cost = cost
@@ -621,6 +770,10 @@ func _draw_fx() -> void:
 	_draw_ship()
 
 
+func _ship_scale() -> float:
+	return 0.72 if compact else 1.0
+
+
 func _draw_ship() -> void:
 	_ship.visible = ship_node != "" and _ship_at != Vector3.INF and not _camera.is_position_behind(_ship_at)
 	if not _ship.visible:
@@ -631,12 +784,13 @@ func _draw_ship() -> void:
 	var at: Vector2 = _camera.unproject_position(_ship_at)
 	_ship_off = _ship_off.lerp(_ship_goal, 0.12)
 	var center: Vector2 = at + _ship_off + Vector2(0.0, 3.0 * sin(_time * 1.6))
+	var k: float = _ship_scale()
 	var dir: Vector2 = (center - at).normalized()
 	_fx.draw_arc(at, 17.0, 0.0, TAU, 40, COL_SHIP, 2.5, true)
-	_fx.draw_line(at + dir * 17.0, center - dir * 44.0, COL_SHIP, 1.5, true)
-	_fx.draw_circle(center, 62.0, Color(0.04, 0.07, 0.13, 0.72))
-	_fx.draw_arc(center, 62.0, 0.0, TAU, 64, Color(COL_SHIP, 0.55), 1.5, true)
-	_fx.draw_texture_rect(_ship_view.get_texture(), Rect2(center - Vector2(SHIP_PX) * 0.5, SHIP_PX), false)
+	_fx.draw_line(at + dir * 17.0, center - dir * 62.0 * k, COL_SHIP, 1.5, true)
+	_fx.draw_circle(center, 62.0 * k, Color(0.04, 0.07, 0.13, 0.72))
+	_fx.draw_arc(center, 62.0 * k, 0.0, TAU, 64, Color(COL_SHIP, 0.55), 1.5, true)
+	_fx.draw_texture_rect(_ship_view.get_texture(), Rect2(center - Vector2(SHIP_PX) * 0.5 * k, Vector2(SHIP_PX) * k), false)
 
 
 ## Tamanho de um pixel da tela, em unidades do mundo, na profundidade do ponto.

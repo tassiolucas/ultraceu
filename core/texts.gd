@@ -6,7 +6,7 @@ const REASONS := {
 	"falta_suporte": "Este propulsor precisa de {tipo} na mesma nave.",
 	"ja_moveu": "Esta nave já voou neste ano.",
 	"sem_rota": "Não há rota até lá: as setas de aerofrenagem só valem num sentido.",
-	"so_inercia": "Com empuxo líquido {net} a nave só segue por inércia, e essa rota pede {precisa} queima(s).",
+	"so_inercia": "Com empuxo líquido {net} a nave só segue por inércia, e essa rota pede queimas: {precisa}.",
 	"queimas_demais": "A rota pede {precisa} queimas e o empuxo líquido permite {limite} por ano. Pare num ponto do caminho e continue no ano seguinte.",
 	"combustivel_insuficiente": "Falta combustível: a rota pede {precisa} passos e a nave tem {tem}.",
 	"empuxo_abaixo_da_gravidade": "Pouso e decolagem com motor exigem empuxo líquido maior que a gravidade {tamanho} do sítio; o seu é {net}.",
@@ -51,6 +51,10 @@ static func kind(kind_id: String) -> String:
 
 
 ## Linha de prévia ou de diário para um acontecimento do voo.
+static func plural(n: Variant, one: String, many: String) -> String:
+	return "%d %s" % [int(n), one if int(n) == 1 else many]
+
+
 static func event(ev: Dictionary) -> String:
 	match str(ev.get("t", "")):
 		"decolagem":
@@ -60,7 +64,7 @@ static func event(ev: Dictionary) -> String:
 		"queima":
 			return "Queima em %s." % ev["em"]
 		"bonus_usado":
-			return "Usa %d queima(s)-bônus do sobrevoo." % ev["queimas"]
+			return "Usa %s do sobrevoo." % plural(ev["queimas"], "queima-bônus", "queimas-bônus")
 		"queima_pouso":
 			return "Meia queima de pouso." if ev["meia"] else "Queima de pouso."
 		"pouso":
@@ -68,7 +72,7 @@ static func event(ev: Dictionary) -> String:
 		"pouso_aerofreio":
 			return "Desce de paraquedas em %s." % ev["sitio"]
 		"sobrevoo":
-			return "%s: +%d queima(s)-bônus." % [ev["em"], ev["queimas"]]
+			return "%s: ganha %s." % [ev["em"], plural(ev["queimas"], "queima-bônus", "queimas-bônus")]
 		"pos_combustao":
 			return "Pós-combustão: %d passos de combustível por +1 de empuxo." % ev["passos"]
 		"seguro":
@@ -93,19 +97,19 @@ static func event(ev: Dictionary) -> String:
 		"nave_perdida":
 			return "A nave deixou de existir."
 		"chegada":
-			return "Chega a %s. Gastou %d passo(s); restam %d." % [ev["em"], ev["gasto"], ev["resta"]]
+			return "Chegou: %s. Gastou %s; no tanque, %d." % [ev["em"], plural(ev["gasto"], "passo", "passos"), ev["resta"]]
 		"renda":
 			return "Renda: +%d de água na base." % ev["agua"]
 		"lancamento":
 			return "Lança %s à base por %d de água." % [ev["nome"], ev["custo"]]
 		"abastece":
-			return "Abastece %d tanque(s): %d passos de combustível a bordo." % [ev["tanques"], ev["passos"]]
+			return "Abastece %s: %d passos de combustível a bordo." % [plural(ev["tanques"], "tanque", "tanques"), ev["passos"]]
 		"devolve":
-			return "Devolve %d tanque(s) à base." % ev["tanques"]
+			return "Devolve %s à base." % plural(ev["tanques"], "tanque", "tanques")
 		"alija":
-			return "Alija %d passo(s) de combustível." % ev["passos"]
+			return "Joga fora %s de combustível." % plural(ev["passos"], "passo", "passos")
 		"transfere":
 			return "%s vai para %s." % [ev["nome"], ev["destino"]]
 		"ano":
-			return "— Ano %d —" % ev["ano"]
+			return "Começa o ano %d." % ev["ano"]
 	return str(ev)

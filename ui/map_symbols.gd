@@ -13,7 +13,7 @@ func _draw() -> void:
 	for i in range(map.route.size() - 1):
 		on_route["%s|%s" % [map.route[i], map.route[i + 1]]] = true
 		on_route["%s|%s" % [map.route[i + 1], map.route[i]]] = true
-	var far: float = clampf(60.0 / map.distance, 0.45, 1.0)
+	var far: float = clampf(60.0 / map.apparent(), 0.45, 1.0)
 	for i in g.edges.size():
 		var e: Dictionary = g.edges[i]
 		var lit: bool = on_route.has("%s|%s" % [e["a"], e["b"]])
@@ -34,7 +34,7 @@ func _draw() -> void:
 		elif e["aerobrake"]:
 			var col := Color(MapView.COL_HAZARD, 0.6 * dim)
 			draw_dashed_line(pts[0], pts[1], col, 1.8 * far, 6.0)
-			if map.distance < 70.0 and dim == 1.0:
+			if map.apparent() < 70.0 and dim == 1.0:
 				_arrow(pts[0].lerp(pts[1], 0.62), (pts[1] - pts[0]).normalized(), col)
 	var s: float = map._symbol_scale()
 	for id: String in map._screen:
@@ -58,7 +58,7 @@ func _draw_labels() -> void:
 		if str(b["name"]) == "" or map._camera.is_position_behind(b["pos"]):
 			continue
 		var top: Vector2 = map._camera.unproject_position(b["pos"] + map._camera.basis.y * float(b["r"]) * 1.12)
-		var size: int = 19 if map.distance < 90.0 else 15
+		var size: int = 19 if map.apparent() < 90.0 else 15
 		var w: float = map._font.get_string_size(str(b["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		_put(str(b["name"]).to_upper(), top + Vector2(-w / 2.0, -6), size, Color("ffe9b8"))
 		taken.append(Rect2(top + Vector2(-w / 2.0, -6.0 - size), Vector2(w, size + 4)))
@@ -72,7 +72,9 @@ func _draw_labels() -> void:
 		return {"sitio": 1, "orbita": 2, "polo": 3, "lagrange": 4, "sobrevoo": 4, "cinturao": 5, "limite": 5}.get(str(map.db.map.nodes[id]["kind"]), 9)
 	order.sort_custom(func(a: String, b: String) -> bool: return rank.call(a) < rank.call(b))
 	var s: float = map._symbol_scale()
-	var limit: int = 1 if map.distance > 100.0 else (3 if map.distance > 62.0 else 5)
+	var limit: int = 1 if map.apparent() > 100.0 else (3 if map.apparent() > 62.0 else 5)
+	if map.compact:   # em tela pequena, menos nomes; tocar no símbolo mostra o resto
+		limit = 0 if map.apparent() > 110.0 else (2 if map.apparent() > 50.0 else 5)
 	for id in order:
 		var r: int = rank.call(id)
 		if r > limit:
@@ -146,7 +148,7 @@ func _draw_node(n: Dictionary) -> void:
 			_draw_site(p, n["site"])
 		_:
 			draw_circle(p, 5.0, MapView.COL_LINE.lightened(0.3))
-	if map.reach.has(id) and map.distance < 70.0:
+	if map.reach.has(id) and map.apparent() < 70.0:
 		var leg: Flight.Leg = map.reach[id]
 		draw_string(map._font, Vector2(15, -12), str(leg.spent()), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, MapView.COL_ROUTE)
 
