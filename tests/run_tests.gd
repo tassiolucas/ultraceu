@@ -31,6 +31,7 @@ func _init() -> void:
 	_test_dice(db)
 	_test_turn(db)
 	_test_mission(db)
+	_test_ship_model(db)
 	print("%d verificações, %d falhas" % [_count, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -415,3 +416,18 @@ func _test_mission(db: ContentDB) -> void:
 	eq(state.mission_step, 5, "pousar em Marte encerra a missão")
 	eq(state.players[0].water, 16, "24 de água, menos 4 tanques e 4 da margem de segurança")
 	check(not Mission.lost(state), "a nave está inteira")
+
+
+## Toda tecnologia do pacote tem peça 3D e imagem, e a nave cresce com elas.
+func _test_ship_model(db: ContentDB) -> void:
+	for id: String in db.techs:
+		check(ResourceLoader.exists("res://assets/nave/kit/%s.glb" % id), "peça 3D de %s" % id)
+		check(ResourceLoader.exists("res://assets/cartas/%s.png" % id), "imagem de %s" % id)
+	var model := ShipModel.new()
+	model.build(db, ["capsula_criogenica"], 0)
+	var alone: float = model.span
+	model.build(db, ["capsula_criogenica", "robo_minerador", "propulsor_hall"], 3)
+	check(model.span > alone + 3.0, "a nave cresce com carga, tanques e motor")
+	eq(ShipModel.tanks_for(0.0), 0, "sem água, sem tanque")
+	eq(ShipModel.tanks_for(40.0), ShipModel.MAX_TANKS, "o número de tanques desenhados tem teto")
+	model.free()

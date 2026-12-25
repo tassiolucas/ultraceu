@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado em 24/12/2026.
+Atualizado em 25/12/2026.
 
 ## Decisões em vigor
 
@@ -33,6 +33,13 @@ Atualizado em 24/12/2026.
 - Mundos com texturas e formas públicas da NASA (ver CREDITOS.md).
 - Câmera que move, gira e aproxima, com vistas prontas.
 - Nave 3D feita por script no Blender; ainda não muda com os módulos montados.
+
+## Feito (v0.4, 25/12)
+
+- Dez peças de nave em 3D geradas com modelos abertos (FLUX.2 klein e TRELLIS), a partir de formas nossas do Blender. Caminho em `tools/gera3d/`.
+- `ui/ship_model.gd` monta a nave a partir dos módulos e da água: tripulação, carga sobre treliça, tanques, geradores e propulsores.
+- Hangar com a nave girando, resumo de empuxo por motor e imagem em cada cartão.
+- No mapa, a nave aparece num balão próprio, que procura o lugar mais livre.
 
 ## Limites conhecidos
 

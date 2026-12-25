@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://65o7y37omfbg"
-path="res://.godot/imported/nave.glb-5364a8dff56230b958ea03c797f8aac3.scn"
+uid="uid://c1y6vc2du46au"
+path="res://.godot/imported/gerador_nuclear.glb-925247b330f359e0455a729a2e524b5d.scn"
 
 [deps]
 
-source_file="res://assets/nave/nave.glb"
-dest_files=["res://.godot/imported/nave.glb-5364a8dff56230b958ea03c797f8aac3.scn"]
+source_file="res://assets/nave/kit/gerador_nuclear.glb"
+dest_files=["res://.godot/imported/gerador_nuclear.glb-925247b330f359e0455a729a2e524b5d.scn"]
 
 [params]
 

@@ -38,6 +38,10 @@ var txt_dest: RichTextLabel
 var chk_safety: CheckBox
 var txt_log: RichTextLabel
 var hangar: PanelContainer
+var hangar_ship: ShipModel
+var hangar_cam: Camera3D
+var hangar_view: SubViewport
+var lbl_hangar: RichTextLabel
 var hangar_cols: Array[VBoxContainer] = []
 var btns: Dictionary = {}
 
@@ -191,7 +195,8 @@ func _build_hud() -> void:
 func _build_hangar() -> void:
 	hangar = _card()
 	hangar.visible = false
-	hangar.custom_minimum_size = Vector2(1120, 640)
+	(hangar.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.a = 1.0
+	hangar.custom_minimum_size = Vector2(1240, 800)
 	hud.add_child(hangar)
 	hangar.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	var v := _vbox(hangar)
@@ -203,6 +208,7 @@ func _build_hangar() -> void:
 	var close := _button("Fechar", _toggle_hangar)
 	close.size_flags_horizontal = Control.SIZE_SHRINK_END
 	head.add_child(close)
+	_build_preview(v)
 	var cols := HBoxContainer.new()
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cols.add_theme_constant_override("separation", 12)
@@ -221,6 +227,60 @@ func _build_hangar() -> void:
 		list.add_theme_constant_override("separation", 8)
 		scroll.add_child(list)
 		hangar_cols.append(list)
+
+
+## Vitrine do hangar: a nave montada, girando, ao lado do resumo dela.
+func _build_preview(parent: Control) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	parent.add_child(row)
+	var box := SubViewportContainer.new()
+	box.stretch = true
+	box.custom_minimum_size = Vector2(0, 270)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(box)
+	hangar_view = ShipModel.studio(false)
+	box.add_child(hangar_view)
+	hangar_cam = hangar_view.get_node("Camera")
+	hangar_ship = ShipModel.new()
+	hangar_ship.rotation = Vector3(0.0, -0.75, 0.0)
+	hangar_view.add_child(hangar_ship)
+	lbl_hangar = _rich(14)
+	lbl_hangar.custom_minimum_size = Vector2(330, 0)
+	lbl_hangar.size_flags_horizontal = Control.SIZE_SHRINK_END
+	lbl_hangar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(lbl_hangar)
+
+
+func _process(delta: float) -> void:
+	if hangar.visible:
+		hangar_ship.rotate_y(delta * 0.35)
+
+
+func _show_preview(ship: StackState) -> void:
+	hangar_ship.show_ship(db, ship)
+	hangar_ship.visible = not ship.modules.is_empty()
+	hangar_ship.frame(hangar_cam, 3.0)
+	if ship.modules.is_empty():
+		lbl_hangar.text = "[b]Nave vazia[/b]\nEscolha um propulsor da coluna do meio e aperte [b]Pôr na nave[/b]."
+		return
+	var out: PackedStringArray = ["[font_size=18][b]Sua nave[/b][/font_size]"]
+	out.append("Massa seca [b]%d[/b] · com água [b]%s[/b]" % [Flight.dry_mass(db, ship), _num(snappedf(Flight.wet_mass(db, ship), 0.1))])
+	var engines: Array[int] = []
+	engines.assign(Flight.thruster_indices(db, ship))
+	if engines.is_empty():
+		out.append("[color=#%s]Falta um propulsor.[/color]" % COL_WARN)
+	for i in engines:
+		var tech_name: String = str(db.tech(ship.modules[i].tech_id)["name"])
+		var rep: Dictionary = Flight.thrust_report(db, ship, i, false)
+		if not rep["ok"]:
+			out.append("[color=#%s]%s: %s[/color]" % [COL_WARN, tech_name, (rep["verdict"] as Verdict).text()])
+		elif int(rep["net"]) < 1:
+			out.append("[color=#%s]%s: empuxo %d, fraco demais para esta massa.[/color]" % [COL_WARN, tech_name, int(rep["net"])])
+		else:
+			out.append("[color=#68d391]%s: pronto, empuxo %d.[/color]" % [tech_name, int(rep["net"])])
+	lbl_hangar.text = "\n".join(out)
 
 
 func _card() -> PanelContainer:
@@ -354,6 +414,7 @@ func _refresh() -> void:
 	map_view.reach = reach
 	map_view.ship_node = "" if ship.modules.is_empty() else ship.node
 	map_view.base_node = p.base().node
+	map_view.set_ship(ship)
 
 	lbl_status.text = "Ano %d      Água %d" % [state.year, p.water]
 	(btns["income"] as Button).disabled = p.operation_done
@@ -501,6 +562,7 @@ func _fill_hangar() -> void:
 	var ship: StackState = _ship()
 	var base: StackState = p.base()
 	var together: bool = ship.node == base.node
+	_show_preview(ship)
 	for i in ship.modules.size():
 		hangar_cols[0].add_child(_tech_card(ship.modules[i].tech_id, "Tirar da nave" if together else "", _on_transfer.bind(ship, base, i)))
 	for i in base.modules.size():
@@ -528,6 +590,15 @@ func _tech_card(tech_id: String, action: String, on_press: Callable) -> PanelCon
 	style.content_margin_left = 14
 	card.add_theme_stylebox_override("panel", style)
 	var v := _vbox(card)
+	var art_path := "res://assets/cartas/%s.png" % tech_id
+	if ResourceLoader.exists(art_path):
+		var art := TextureRect.new()
+		art.texture = load(art_path)
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.custom_minimum_size = Vector2(0, 110)
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(art)
 	v.add_child(_label(str(TYPE_NAMES.get(kind, kind)), 11, color))
 	v.add_child(_label(str(t["name"]), 16, Color.WHITE))
 	var stats: PackedStringArray = []
@@ -661,6 +732,11 @@ func _apply_cli() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--fuel="):
 			GameRules.load_fuel(db, state, _ship(), int(arg.trim_prefix("--fuel=")))
+			_refresh()
+		elif arg.begins_with("--mount="):   # monta a nave para capturas de tela
+			for id in arg.trim_prefix("--mount=").split(","):
+				_ship().modules.append(ModuleState.new(id))
+			_ship().wet_pos = db.strip.dry_pos(Flight.dry_mass(db, _ship()))
 			_refresh()
 		elif arg.begins_with("--select="):
 			selected = arg.trim_prefix("--select=")

@@ -8,13 +8,13 @@
 
 [![testes e página](https://github.com/tassiolucas/ultraceu/actions/workflows/pagina.yml/badge.svg)](https://github.com/tassiolucas/ultraceu/actions/workflows/pagina.yml)
 ![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)
-![versão 0.3](https://img.shields.io/badge/vers%C3%A3o-0.3-7df9c4)
+![versão 0.4](https://img.shields.io/badge/vers%C3%A3o-0.4-7df9c4)
 
 ### [▶ Jogar no navegador](https://tassiolucas.github.io/ultraceu/)
 
 </div>
 
-Esta é a versão 0.3: a Corrida a Marte guiada, o hangar em cartões e as regras de voo sobre um mapa 3D do Sistema Solar, com o Sol no centro. A página funciona melhor no computador, com mouse e tela larga; ainda não há suporte a toque.
+Esta é a versão 0.4: a Corrida a Marte guiada, o hangar onde a nave 3D muda com cada peça montada e as regras de voo sobre um mapa 3D do Sistema Solar, com o Sol no centro. A página funciona melhor no computador, com mouse e tela larga; ainda não há suporte a toque.
 
 ![Protótipo de voo](docs/captura.png)
 

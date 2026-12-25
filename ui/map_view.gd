@@ -6,6 +6,8 @@ class_name MapView extends Node2D
 signal node_clicked(id: String)
 signal node_hovered(id: String)
 
+const SHIP_PX := Vector2i(170, 120)      # tamanho da nave sobre o mapa
+const COL_SHIP := Color("ffe08a")
 const COL_BG := Color("05070f")
 const COL_LINE := Color("6f86b5")
 const COL_TEXT := Color("dbe4f0")
@@ -49,7 +51,10 @@ var _ship_at := Vector3.INF      # onde a nave aparece; desliza até ship_node
 var _font: Font
 var _camera: Camera3D
 var _world: Node3D
-var _ship: Node3D
+var _ship: ShipModel
+var _ship_view: SubViewport
+var _ship_goal := Vector2(-90, 90)
+var _ship_off := Vector2(-90, 90)
 var _spinners: Array[Node3D] = []
 var _bodies: Dictionary = {}      # id -> {pos, r, name}
 var _curves: Array[PackedVector3Array] = []
@@ -80,7 +85,7 @@ func _process(delta: float) -> void:
 		_ship_at = goal if _ship_at == Vector3.INF else _ship_at.lerp(goal, 1.0 - exp(-delta * 2.2))
 	else:
 		_ship_at = Vector3.INF
-	if hint_node != "" or _ship.visible:
+	if hint_node != "" or ship_node != "" or _ship.visible:
 		queue_redraw()
 
 
@@ -118,9 +123,18 @@ func _build_world() -> void:
 	for b: Dictionary in db.map.meta.get("bodies", []):
 		_build_body(b)
 	_build_belt()
-	_ship = (load("res://assets/nave/nave.glb") as PackedScene).instantiate()
-	_ship.scale = Vector3.ONE * 0.11
-	_world.add_child(_ship)
+	_ship_view = ShipModel.studio(true)
+	_ship_view.size = SHIP_PX * 2
+	_ship_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_ship_view)
+	_ship = ShipModel.new()
+	_ship_view.add_child(_ship)
+
+
+## Refaz o modelo da nave quando os módulos ou o combustível mudam.
+func set_ship(ship: StackState) -> void:
+	_ship.show_ship(db, ship)
+	_ship.frame(_ship_view.get_node("Camera"), float(SHIP_PX.x) / float(SHIP_PX.y))
 
 
 func _build_body(b: Dictionary) -> void:
@@ -522,6 +536,35 @@ func _draw_labels() -> void:
 				break
 
 
+## Lugar para o balão da nave que cubra menos pontos do mapa e fuja dos painéis.
+## Só troca de lado quando o ganho é claro, para não ficar pulando.
+func _free_offset(at: Vector2) -> Vector2:
+	var area: Vector2 = get_viewport_rect().size
+	var best: Vector2 = _ship_goal
+	var best_cost := INF
+	for i in 16:
+		var off: Vector2 = Vector2.from_angle(TAU * float(i % 8) / 8.0 + 0.4) * (125.0 if i < 8 else 175.0)
+		var c: Vector2 = at + off
+		var cost: float = 0.0 if i < 8 else 0.5
+		for id: String in _screen:
+			if not _hidden.has(id) and c.distance_to(_screen[id]) < 78.0:
+				cost += 1.0
+		for b: Dictionary in _bodies.values():
+			if not _camera.is_position_behind(b["pos"]):
+				var disc: float = float(b["r"]) / _pixel_at(b["pos"])
+				if disc > 25.0 and c.distance_to(_camera.unproject_position(b["pos"])) < disc + 50.0:
+					cost += 1.5
+		if c.x < 450.0 or c.x > area.x - 80.0 or c.y < 140.0 or c.y > area.y - 110.0:
+			cost += 6.0
+		if off.is_equal_approx(_ship_goal):
+			cost -= 1.2
+		if cost < best_cost:
+			best_cost = cost
+			best = off
+	_ship_goal = best
+	return best
+
+
 func _draw_ship() -> void:
 	_ship.visible = ship_node != "" and _ship_at != Vector3.INF and not _camera.is_position_behind(_ship_at)
 	if base_node != "" and _screen.has(base_node) and not _hidden.has(base_node):
@@ -531,12 +574,18 @@ func _draw_ship() -> void:
 		draw_line(c - Vector2(12, 0), c + Vector2(12, 0), COL_HUB, 2.0)
 	if not _ship.visible:
 		return
-	var px: float = _pixel_at(_ship_at)
-	_ship.scale = Vector3.ONE * px * 7.0
-	# Abaixo e à esquerda do ponto, e à frente dos mundos, para nunca ficar coberta.
-	_ship.position = _ship_at + (-_camera.basis.x * 36.0 - _camera.basis.y * (34.0 + 3.0 * sin(_time * 1.6))) * px \
-			+ (_camera.position - _ship_at).normalized() * minf(3.0, distance * 0.1)
-	_ship.rotation = Vector3(0.3, deg_to_rad(yaw) + 0.5 + 0.12 * sin(_time * 0.7), 0.2)
+	# A nave é fotografada num estúdio à parte e entra por cima do mapa, ligada
+	# ao ponto onde está. Assim linhas e símbolos nunca a escondem.
+	_ship.rotation = Vector3(0.0, 0.55 + 0.35 * sin(_time * 0.35), 0.06 * sin(_time * 0.7))
+	var at: Vector2 = _camera.unproject_position(_ship_at)
+	_ship_off = _ship_off.lerp(_free_offset(at), 0.12)
+	var center: Vector2 = at + _ship_off + Vector2(0.0, 3.0 * sin(_time * 1.6))
+	var dir: Vector2 = (center - at).normalized()
+	draw_arc(at, 17.0, 0.0, TAU, 40, COL_SHIP, 2.5, true)
+	draw_line(at + dir * 17.0, center - dir * 44.0, COL_SHIP, 1.5, true)
+	draw_circle(center, 62.0, Color(0.04, 0.07, 0.13, 0.72))
+	draw_arc(center, 62.0, 0.0, TAU, 64, Color(COL_SHIP, 0.55), 1.5, true)
+	draw_texture_rect(_ship_view.get_texture(), Rect2(center - Vector2(SHIP_PX) * 0.5, SHIP_PX), false)
 
 
 ## Tamanho de um pixel da tela, em unidades do mundo, na profundidade do ponto.

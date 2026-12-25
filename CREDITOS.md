@@ -5,6 +5,6 @@
 - **Lua:** CGI Moon Kit, NASA Scientific Visualization Studio (dados da LRO).
 - **Mercúrio e Ceres:** aparência provisória, feita com o relevo da Lua recolorido. Não são mapas reais.
 - **Ryugu e os demais asteroides:** formas ilustrativas; Ryugu usa a forma de Bennu.
-- **Nave:** modelo próprio, gerado por `tools/nave_blender.py`.
+- **Peças da nave e imagens dos cartões:** desenho próprio, modelado em formas simples no Blender (`tools/kit_blender.py`), detalhado com [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) (Apache-2.0) e convertido em 3D com [TRELLIS](https://github.com/microsoft/TRELLIS) (MIT). O caminho está em `tools/gera3d/`.
 
 O uso deste material não significa endosso da NASA. As imagens são preparadas por `tools/mundos.py`.
