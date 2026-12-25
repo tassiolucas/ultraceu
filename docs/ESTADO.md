@@ -27,7 +27,16 @@ Atualizado em 24/12/2026.
 - Publicação automática em https://tassiolucas.github.io/ultraceu/.
 - O que falta em relação ao jogo de mesa está nas issues do repositório.
 
+## Feito (v0.3, 24/12)
+
+- Mapa heliocêntrico em 3D: Sol no centro, mundos no raio da sua órbita (comprimido: 24 × a^0,7), zonas solares em faixas e rotas em espiral. Custos e ligações não mudaram.
+- Mundos com texturas e formas públicas da NASA (ver CREDITOS.md).
+- Câmera que move, gira e aproxima, com vistas prontas.
+- Nave 3D feita por script no Blender; ainda não muda com os módulos montados.
+
 ## Limites conhecidos
+
+- Ângulos dos mundos são de composição, não de uma data real; asteroides do cinturão ficam um pouco afastados do seu raio para dar leitura.
 
 - Elementos orbitais dos asteroides digitados de referência; falta conferir com o JPL SBDB.
 - Planetas tratados como órbitas circulares e coplanares; Mercúrio é o mais afetado.

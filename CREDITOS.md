@@ -1,0 +1,10 @@
+# Créditos dos mundos em 3D
+
+- **Texturas de Vênus, Marte, Fobos, Deimos e Júpiter, e formas de Vesta, Eros, Itokawa e Bennu:** [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources).
+- **Terra:** Blue Marble Next Generation, NASA Earth Observatory.
+- **Lua:** CGI Moon Kit, NASA Scientific Visualization Studio (dados da LRO).
+- **Mercúrio e Ceres:** aparência provisória, feita com o relevo da Lua recolorido. Não são mapas reais.
+- **Ryugu e os demais asteroides:** formas ilustrativas; Ryugu usa a forma de Bennu.
+- **Nave:** modelo próprio, gerado por `tools/nave_blender.py`.
+
+O uso deste material não significa endosso da NASA. As imagens são preparadas por `tools/mundos.py`.

@@ -170,9 +170,19 @@ func _build_hud() -> void:
 	txt_log.add_theme_font_size_override("normal_font_size", 12)
 	lv.add_child(txt_log)
 
+	var views := HBoxContainer.new()
+	views.add_theme_constant_override("separation", 6)
+	hud.add_child(views)
+	for v: Array in [["sistema", "Sistema"], ["corrida", "Terra e Marte"], ["terra", "Terra"], ["marte", "Marte"], ["venus", "Vênus"], ["cinturao", "Cinturão"]]:
+		views.add_child(_button(str(v[1]), map_view.go_to.bind(str(v[0]))))
+	views.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 12)
+	views.grow_horizontal = Control.GROW_DIRECTION_BOTH
+
 	lbl_hover = _label("", 14, Color.WHITE)
+	lbl_hover.add_theme_constant_override("outline_size", 6)
+	lbl_hover.add_theme_color_override("font_outline_color", MapView.COL_BG)
 	hud.add_child(lbl_hover)
-	lbl_hover.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 14)
+	lbl_hover.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 54)
 	lbl_hover.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	lbl_hover.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_build_hangar()
@@ -661,13 +671,14 @@ func _apply_cli() -> void:
 			chk_safety.button_pressed = true
 		elif arg == "--end":
 			_on_end_year()
+		elif arg.begins_with("--view="):
+			map_view.go_to(arg.trim_prefix("--view="), false)
 		elif arg == "--hangar":
 			_toggle_hangar()
 		elif arg.begins_with("--shot="):
 			shot = arg.trim_prefix("--shot=")
 	if shot != "":
-		for i in 10:
-			await get_tree().process_frame
+		await get_tree().create_timer(4.0).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(shot)
 		get_tree().quit()

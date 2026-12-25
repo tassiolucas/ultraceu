@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Prepara texturas e formas dos mundos a partir de arquivos públicos da NASA.
 
-Uso: python3 tools/mundos.py <NASA-3D-Resources> <pasta com earth.jpg, moon.jpg, stars.jpg>
+Uso: python3 tools/mundos.py <NASA-3D-Resources> <pasta com earth.jpg e moon.jpg>
 """
 import sys
 from pathlib import Path
 import numpy as np, trimesh, fast_simplification
-from PIL import Image, ImageFilter
+from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 nasa, extra = Path(sys.argv[1]), Path(sys.argv[2])
 raiz = Path(__file__).resolve().parents[1] / "assets"
@@ -26,15 +26,6 @@ for nome, cor, giro in (("mercurio", (205, 182, 158), 300), ("ceres", (140, 142,
     base = np.roll(lua, giro, 1)[::-1]
     base = 0.45 + 0.6 * (base - base.mean()) + 0.25
     salvar(Image.fromarray(np.clip(base[..., None] * np.array(cor), 0, 255).astype("uint8")), nome)
-# Céu: Via Láctea da NASA esmaecida e estrelas nítidas por cima.
-ceu = np.asarray(Image.open(extra / "stars.jpg").convert("RGB").resize((2048, 1024)).filter(ImageFilter.GaussianBlur(5)), float) * 0.75
-ceu = np.clip(ceu, 0, 70) + np.array([4, 6, 13])
-for _ in range(5200):
-    lat = np.arcsin(rng.uniform(-1, 1)); y = int((0.5 - lat / np.pi) * 1023); x = rng.integers(0, 2047)
-    b = 60 + 195 * rng.random() ** 5
-    ceu[y, x] = np.maximum(ceu[y, x], b * np.array([1, rng.uniform(.88, 1), rng.uniform(.8, 1)]))
-Image.fromarray(np.clip(ceu, 0, 255).astype("uint8")).save(raiz / "mundos" / "ceu.jpg", quality=90)
-
 def gravar(m, nome, faces=1600):
     m.merge_vertices()
     if len(m.faces) > faces:

@@ -8,13 +8,13 @@
 
 [![testes e página](https://github.com/tassiolucas/ultraceu/actions/workflows/pagina.yml/badge.svg)](https://github.com/tassiolucas/ultraceu/actions/workflows/pagina.yml)
 ![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)
-![versão 0.2](https://img.shields.io/badge/vers%C3%A3o-0.2-7df9c4)
+![versão 0.3](https://img.shields.io/badge/vers%C3%A3o-0.3-7df9c4)
 
 ### [▶ Jogar no navegador](https://tassiolucas.github.io/ultraceu/)
 
 </div>
 
-Esta é a versão 0.2: a Corrida a Marte guiada, o hangar em cartões e as regras de voo sobre um mapa do sistema interno. A página funciona melhor no computador, com mouse e tela larga; ainda não há suporte a toque.
+Esta é a versão 0.3: a Corrida a Marte guiada, o hangar em cartões e as regras de voo sobre um mapa 3D do Sistema Solar, com o Sol no centro. A página funciona melhor no computador, com mouse e tela larga; ainda não há suporte a toque.
 
 ![Protótipo de voo](docs/captura.png)
 
@@ -41,7 +41,7 @@ O jogo abre na **Corrida a Marte**, uma missão guiada de cinco passos: abastece
 
 - **Hangar** (barra de cima): monta a nave com cartões de tecnologia.
 - **Ir para o voo livre**: mesma nave e mesmo mapa, sem roteiro.
-- Arrastar move o mapa; a roda do mouse aproxima.
+- Arrastar move o mapa, o botão direito (ou Shift) gira e a roda do mouse aproxima. Os botões de baixo levam às vistas prontas.
 
 ## Testes
 
@@ -70,5 +70,7 @@ docs/      regras implementadas e estado do projeto
 O motor só lê pacotes de conteúdo. Trocar `content/packs/original` por outro pacote muda mapa, tecnologias e números sem tocar em código.
 
 ## Conteúdo e direitos
+
+Créditos das texturas e formas dos mundos em [CREDITOS.md](CREDITOS.md).
 
 O pacote `original` não traz nome, mapa, cartas, textos nem arte de jogos de terceiros. As mecânicas são regras de jogo; os números saem de fichas técnicas e de mecânica orbital (ver `docs/REGRAS.md`). Livros de regras usados como referência de estudo não ficam neste repositório.
