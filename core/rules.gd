@@ -78,6 +78,39 @@ static func boost(db: ContentDB, state: GameState, tech_id: String) -> Array[Dic
 	return _log(state, {"t": "lancamento", "nome": db.tech_name(tech_id), "custo": cost})
 
 
+## Tanques por ano que a nave tira do sítio onde está: 1 + água do sítio − índice de
+## extração da melhor peça a bordo (índice menor é melhor). Zero se não há como.
+static func yield_at(db: ContentDB, stack: StackState, node: String) -> int:
+	if not db.map.is_site(node):
+		return 0
+	var best := 99
+	for m in stack.modules:
+		best = mini(best, int(db.tech(m.tech_id).get("isru", 99)))
+	return 0 if best == 99 else maxi(0, 1 + int(db.map.nodes[node]["site"].get("water", 0)) - best)
+
+
+static func check_extract(db: ContentDB, state: GameState, stack: StackState) -> Verdict:
+	var v := Verdict.new()
+	if state.players[stack.owner].operation_done:
+		v.add("operacao_feita")
+	if not db.map.is_site(stack.node):
+		return v.add("fora_de_sitio")
+	if yield_at(db, stack, stack.node) < 1:
+		return v.add("sem_extracao")
+	if Flight.wet_mass(db, stack) + 1.0 > float(db.strip.max_wet) + 0.0001:
+		v.add("massa_umida_maxima", {"max": db.strip.max_wet})
+	return v
+
+
+## Extração: a água do próprio sítio vira combustível. É a operação do ano.
+static func extract(db: ContentDB, state: GameState, stack: StackState) -> Array[Dictionary]:
+	var room: int = int(floor(float(db.strip.max_wet) - Flight.wet_mass(db, stack) + 0.0001))
+	var tanks: int = mini(yield_at(db, stack, stack.node), room)
+	stack.wet_pos = db.strip.pos_of_mass(Flight.wet_mass(db, stack) + float(tanks))
+	state.players[stack.owner].operation_done = true
+	return _log(state, {"t": "extrai", "em": db.map.nodes[stack.node]["name"], "tanques": tanks, "passos": Flight.fuel_steps(db, stack)})
+
+
 # ------------------------------------------------------------ ações livres
 static func check_transfer(db: ContentDB, from: StackState, to: StackState, index: int) -> Verdict:
 	var v := Verdict.new()

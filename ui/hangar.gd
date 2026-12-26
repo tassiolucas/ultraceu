@@ -316,6 +316,8 @@ func _card(id: String, action_text: String, action_icon: String, enabled: bool, 
 		stats.add_child(Style.stat("queima", Game.num(float(t["thruster"]["consumption"])), Style.WATER, 14))
 	stats.add_child(Style.stat("massa", str(int(t.get("mass", 0))), Style.DIM, 14))
 	stats.add_child(Style.stat("radiacao", str(int(t.get("rad", 0))), Color("c4a5ff"), 14))
+	if t.has("isru"):
+		front.add_child(_flag("extrai água +%d" % (1 - int(t["isru"])), "extrair", Style.WATER))
 	for req: String in t.get("requires", []):
 		front.add_child(_flag("precisa de %s" % Texts.support_name(req), "raio", Style.WARN))
 
@@ -324,6 +326,8 @@ func _card(id: String, action_text: String, action_icon: String, enabled: bool, 
 	var legend: PackedStringArray = []
 	if t.has("thruster"):
 		legend.append("Empuxo: quantas queimas por ano. Gasto: passos de água por queima.")
+	if t.has("isru"):
+		legend.append("Tira por ano a água do sítio +%d." % (1 - int(t["isru"])))
 	legend.append("Resiste a radiação até %d." % int(t.get("rad", 0)))
 	back.add_child(Style.para(" ".join(legend), 12, Style.DIM))
 	front.visible = not _flipped.has(id)

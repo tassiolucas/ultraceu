@@ -64,6 +64,11 @@ Atualizado em 25/12/2026.
 - Cápsula e tanque refeitos; tanques em volta do casco, com o bocal sempre livre.
 - Conhecido: com água fracionária a bordo, trocar peças arredonda para baixo até um passo, como manda a régua.
 
+## Feito (v0.6, 25/12): ida e volta
+
+- Extração de água nos sítios, como operação do ano (issue 14). Cápsula, robô minerador e refinaria extraem.
+- Corrida a Marte com oito passos: pousar no polo, fazer combustível e voltar à órbita da Terra (parte da issue 1).
+
 ## Limites conhecidos
 
 - Ângulos dos mundos são de composição, não de uma data real; asteroides do cinturão ficam um pouco afastados do seu raio para dar leitura.

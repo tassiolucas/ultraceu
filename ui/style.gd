@@ -28,6 +28,7 @@ const ICONS := {
 	"renda": "<path d='M9 4c3 4 5 6.500 5 9a5 5 0 0 1-10 0c0-2.500 2-5 5-9zM19 5v6M16 8h6'/>",
 	"ano": "<path d='M5 5l9 7-9 7zM18 5v14'/>",
 	"menu": "<path d='M4 7h16M4 12h16M4 17h16'/>",
+	"extrair": "<path d='M12 13v8M8 21h8M9 13h6l-3-4zM5 5c2-2 12-2 14 0M12 3v6'/>",
 	"fechar": "<path d='M6 6l12 12M18 6L6 18'/>",
 	"mapa": "<path d='M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z'/><circle cx='12' cy='10' r='2.500'/>",
 	"massa": "<circle cx='12' cy='6' r='2.500'/><path d='M7 9h10l3 11H4z'/>",

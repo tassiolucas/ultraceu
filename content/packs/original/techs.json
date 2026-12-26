@@ -2,7 +2,7 @@
  "about": "Tecnologias do pacote original. Empuxo e consumo saem de 'spec' (ver tests/run_tests.gd): empuxo = 1 + log2(força / 0,75 kN); consumo = 40 / velocidade de exaustão em km/s.",
  "techs": [
   {
-   "id": "capsula_criogenica", "name": "Cápsula com estágio criogênico", "type": "tripulacao", "mass": 1, "rad": 6,
+   "id": "capsula_criogenica", "name": "Cápsula com estágio criogênico", "type": "tripulacao", "mass": 1, "rad": 6, "isru": 1,
    "thruster": {"thrust": 11, "consumption": 9},
    "spec": {"force_kn": 1000, "isp_s": 450},
    "text": "Quatro tripulantes sobre um estágio de hidrogênio e oxigênio líquidos. Empuxo de sobra para pousar em mundos grandes, mas gasta água como poucos."
@@ -41,11 +41,11 @@
    "text": "Reator de fissão ligado a turbinas de ciclo fechado. Pesa três vezes mais que os painéis e funciona igual em qualquer órbita."
   },
   {
-   "id": "robo_minerador", "name": "Robô minerador", "type": "carga", "mass": 2, "rad": 5,
-   "text": "Perfuratriz teleoperada com forno de micro-ondas para extrair água de regolito. Será usado para prospectar e reabastecer nos sítios."
+   "id": "robo_minerador", "name": "Robô minerador", "type": "carga", "mass": 2, "rad": 5, "isru": 0,
+   "text": "Perfuratriz teleoperada com forno de micro-ondas para extrair água de regolito. Tira do chão um tanque a mais por ano que a tripulação sozinha."
   },
   {
-   "id": "refinaria_isru", "name": "Refinaria de recursos locais", "type": "carga", "mass": 3, "rad": 4,
+   "id": "refinaria_isru", "name": "Refinaria de recursos locais", "type": "carga", "mass": 3, "rad": 4, "isru": 0,
    "text": "Planta que separa metais, silicatos e voláteis. É o coração de uma fábrica fora da Terra."
   }
  ]

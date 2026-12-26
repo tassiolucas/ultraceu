@@ -223,6 +223,10 @@ func on_income() -> void:
 	_do(GameRules.check_income(state), func() -> Array[Dictionary]: return GameRules.income(db, state))
 
 
+func on_extract() -> void:
+	_do(GameRules.check_extract(db, state, ship()), func() -> Array[Dictionary]: return GameRules.extract(db, state, ship()))
+
+
 func on_end_year() -> void:
 	_say(GameRules.end_turn(db, state))
 	refresh()
@@ -323,6 +327,8 @@ func _apply_cli() -> void:
 		elif arg == "--safety":
 			safety = true
 			refresh()
+		elif arg == "--extract":
+			on_extract()
 		elif arg == "--end":
 			on_end_year()
 		elif arg.begins_with("--view="):

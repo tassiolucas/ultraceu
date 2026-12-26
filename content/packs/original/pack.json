@@ -126,7 +126,7 @@
    ],
    "mission": {
     "title": "Corrida a Marte",
-    "goal": "Pouse uma tripulação em Marte no menor número de anos.",
+    "goal": "Leve uma tripulação a Marte e traga de volta no menor número de anos.",
     "steps": [
      {
       "title": "Abasteça a nave",
@@ -174,17 +174,45 @@
       "hint_button": "end"
      },
      {
-      "title": "Desça à superfície",
-      "text": "Toque em [b]Valles Marineris[/b], ligue a [b]Margem de segurança[/b] e toque em [b]Voar[/b].",
-      "why": "A atmosfera freia a nave de graça, mas rola um dado: com 1, a nave se perde. A margem de segurança custa 4 de água e dispensa o dado.",
+      "title": "Desça ao polo",
+      "text": "Toque em [b]Planum Boreum[/b], ligue a [b]Margem de segurança[/b] e toque em [b]Voar[/b].",
+      "why": "O polo norte é onde há mais gelo. A atmosfera freia a nave de graça, mas rola um dado: com 1, a nave se perde. A margem custa 4 de água e dispensa o dado.",
       "done": {
        "type": "site",
        "body": "Marte"
       },
-      "hint_node": "marte_valles"
+      "hint_node": "marte_boreal"
+     },
+     {
+      "title": "Faça combustível",
+      "text": "Toque em [b]Extrair[/b] para tirar água do gelo.",
+      "why": "Extrair é a operação do ano. Rende 1 mais a água do sítio, menos o índice da peça que extrai. Se não bastar, passe o ano e extraia de novo.",
+      "done": {
+       "type": "fuel",
+       "min": 27
+      },
+      "hint_button": "extract"
+     },
+     {
+      "title": "Passe o ano",
+      "text": "Toque em [b]Passar ano[/b].",
+      "why": "A nave já voou neste ano. No próximo ela pode decolar.",
+      "done": {
+       "type": "ready"
+      },
+      "hint_button": "end"
+     },
+     {
+      "title": "Volte para casa",
+      "text": "Toque na [b]Órbita baixa da Terra[/b], ligue a [b]Margem de segurança[/b] e toque em [b]Voar[/b].",
+      "why": "São três queimas: duas para vencer a gravidade de Marte e uma para sair de lá. A atmosfera da Terra faz o resto.",
+      "done": {
+       "type": "home"
+      },
+      "hint_node": "terra_leo"
      }
     ],
-    "win": "A tripulação está em Marte. Para voltar seria preciso empuxo maior que a gravidade 10 e mais 18 passos de combustível: é para isso que servirá a água do próprio planeta.",
+    "win": "A tripulação voltou com combustível feito em Marte. Dá para gastar menos anos ou menos água?",
     "lost": "A nave se perdeu. Toque em [b]Recomeçar[/b] e tente de novo; desta vez, use a margem de segurança."
    }
   }

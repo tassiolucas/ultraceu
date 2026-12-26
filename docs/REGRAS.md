@@ -62,7 +62,7 @@ Propulsor que exige suporte (gerador) só funciona com um na mesma nave. Havendo
 
 ## Turno (`GameRules`)
 
-- Uma operação por ano: **renda** (+1 de água) ou **lançamento** (uma patente da mão vira hardware na base; custa a massa em água).
+- Uma operação por ano: **renda** (+1 de água) ou **lançamento** (uma patente da mão vira hardware na base; custa a massa em água) ou **extração** (`GameRules.extract`): pousada num sítio, a nave ganha 1 + água do sítio − índice de extração da melhor peça a bordo, em tanques de combustível.
 - Ações livres, com a nave junto da base: passar módulos entre base e nave, abastecer (1 de água = 1 tanque), devolver tanques, alijar passos.
 - Encerrar o ano libera nave e operação.
 

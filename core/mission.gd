@@ -25,6 +25,11 @@ static func done(db: ContentDB, state: GameState, cond: Dictionary, selected: St
 			return alive and (cond["nodes"] as Array).has(ship.node)
 		"year":
 			return state.year >= int(cond["min"])
+		"ready":
+			return alive and not ship.moved
+		"home":   # de volta à órbita da Terra depois de fazer combustível fora dela
+			return alive and ship.node == db.map.home and state.history.any(
+					func(h: Dictionary) -> bool: return str(h.get("t", "")) == "extrai")
 		"site":
 			return alive and db.map.is_site(ship.node) \
 					and str(db.map.nodes[ship.node]["site"].get("body", "")) == str(cond["body"])

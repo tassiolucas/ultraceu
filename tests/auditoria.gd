@@ -23,14 +23,14 @@ func water(db, st) -> float:
 func _init() -> void:
 	var db := ContentDB.load_pack("res://content/packs/original")
 	var r := RandomNumberGenerator.new(); r.seed = 7
-	var acts := 0; var flights := 0; var lostships := 0
+	var acts := 0; var flights := 0; var lostships := 0; var digs := 0
 	for game in 400:
 		var st := GameRules.new_game(db, ["voo_livre", "corrida_marte"][game % 2], game)
 		var rng := SeededRng.new(game)
 		var all := techs(st)
 		for k in 60:
 			var p := st.players[0]; var ship := p.ship(); var base := p.base()
-			var w0 := water(db, st); var a := r.randi_range(0, 8); var desc := ""; var expect := w0; var tol := 0.0001; var step_loss := 0.0 if is_equal_approx(w0, roundf(w0)) else 1.0
+			var w0 := water(db, st); var a := r.randi_range(0, 9); var desc := ""; var expect := w0; var tol := 0.0001; var step_loss := 0.0 if is_equal_approx(w0, roundf(w0)) else 1.0
 			match a:
 				0:
 					if GameRules.check_income(st).ok: GameRules.income(db, st); expect += 1; desc = "renda"
@@ -53,6 +53,11 @@ func _init() -> void:
 					if GameRules.check_unload_fuel(db, st, ship, 1).ok: desc = "devolve (agua %.3f)" % Flight.fuel_mass(db, ship); GameRules.unload_fuel(db, st, ship, 1)
 				6:
 					GameRules.end_turn(db, st); desc = "ano"
+				9:
+					var g := GameRules.yield_at(db, ship, ship.node)
+					if GameRules.check_extract(db, st, ship).ok:
+						desc = "extrai"; digs += 1; expect += mini(g, int(floor(32.0 - Flight.wet_mass(db, ship) + 0.0001)))
+						GameRules.extract(db, st, ship)
 				7, 8:
 					var en := Flight.thruster_indices(db, ship)
 					if en.is_empty() or ship.moved: continue
@@ -83,7 +88,7 @@ func _init() -> void:
 			if Mission.lost(st) and not st.history.any(func(h): return h["t"] == "nave_perdida"): note("missao diz nave perdida sem perda", desc)
 			var copy := GameState.from_dict(JSON.parse_string(JSON.stringify(st.to_dict())))
 			if JSON.stringify(copy.to_dict()) != JSON.stringify(st.to_dict()): note("salvar/carregar difere", desc)
-	print("Auditoria: ações=", acts, " voos=", flights, " naves perdidas=", lostships)
+	print("Auditoria: ações=", acts, " voos=", flights, " extrações=", digs, " naves perdidas=", lostships)
 	for k: String in bad:
 		print("FALHA ", k, " x", bad[k][0], " | ex.: ", bad[k][1])
 	print("Auditoria sem falhas." if bad.is_empty() else "%d tipos de falha." % bad.size())

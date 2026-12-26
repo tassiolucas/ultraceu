@@ -108,7 +108,7 @@ func _build_top() -> void:
 	_mission_dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mission_dots.draw.connect(_draw_dots)
 	v.add_child(_mission_dots)
-	_mission_title = Style.label("", 17, Style.GOLD, 750)
+	_mission_title = Style.para("", 17, Style.GOLD, 750)
 	v.add_child(_mission_title)
 	_mission_text = _rich("")
 	v.add_child(_mission_text)
@@ -140,9 +140,9 @@ func _build_dock() -> void:
 	_actions = Style.row(2)
 	_actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_dock_box.add_child(_actions)
-	for a: Array in [["hangar", "Hangar", "hangar", game.toggle_hangar], ["income", "+1 água", "renda", game.on_income], ["end", "Passar ano", "ano", game.on_end_year]]:
+	for a: Array in [["hangar", "Hangar", "hangar", game.toggle_hangar], ["extract", "Extrair", "extrair", game.on_extract], ["income", "+1 água", "renda", game.on_income], ["end", "Passar ano", "ano", game.on_end_year]]:
 		var b: Button = Style.button(a[1], a[2], a[3], "Doca")
-		b.custom_minimum_size = Vector2(88, 56)
+		b.custom_minimum_size = Vector2(84, 56)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_actions.add_child(b)
 		targets[a[0]] = b
@@ -345,9 +345,17 @@ func _fill_destination() -> void:
 		h.add_child(Style.stat("gravidade", "Gravidade %d" % int(site["size"]), Style.WARN, 15))
 		h.add_child(Style.stat("agua", "Água %d" % int(site["water"]), Style.WATER, 15))
 		_body.add_child(h)
+		var gain: int = GameRules.yield_at(game.db, game.ship(), id)
+		if not game.ship().modules.is_empty():
+			_body.add_child(_line("extrair", "Sua nave tira %d de água por ano daqui" % gain if gain > 0 else "Sua nave não tira água daqui", Style.WATER if gain > 0 else Style.DIM))
 	var ship: StackState = game.ship()
 	if id == ship.node and not ship.modules.is_empty():
 		_note("A nave está aqui.", "certo", Style.TEAL)
+		var gain: int = GameRules.yield_at(game.db, ship, id)
+		if gain > 0:
+			var b: Button = Style.button("Extrair %d de água" % gain, "extrair", game.on_extract, "Forte")
+			b.disabled = game.player().operation_done
+			_body.add_child(b)
 	elif not game.options.is_empty():
 		var risky := false
 		for k in game.options.size():
@@ -388,6 +396,13 @@ func _fill_destination() -> void:
 		var why: Verdict = Flight.diagnose(game.db, ship, game.engine, game.afterburn, id)
 		for r in why.reasons:
 			_body.add_child(Style.para(r.text(), 14))
+
+
+func _line(icon_id: String, text: String, color: Color) -> HBoxContainer:
+	var h: HBoxContainer = Style.row(6)
+	h.add_child(Style.pic(icon_id, 19, color))
+	h.add_child(Style.para(text, 14, color, 600))
+	return h
 
 
 func _note(text: String, icon_id: String, color: Color) -> void:
@@ -500,6 +515,11 @@ func refresh() -> void:
 		_bump(_water_chip, Style.WATER if p.water > _water_value else Style.WARN)
 	_water_value = p.water
 	(targets["income"] as Button).disabled = p.operation_done
+	var dig: Button = targets["extract"]
+	var gain: int = GameRules.yield_at(game.db, game.ship(), game.ship().node)
+	dig.visible = gain > 0
+	dig.text = "Extrair +%d" % gain
+	dig.disabled = p.operation_done
 	_measure_burns()
 	_gauge.queue_redraw()
 	if game.selected != _last_selected:
@@ -588,7 +608,7 @@ func _show_mission() -> void:
 		_mission_text.text = str(m.get("lost", ""))
 		_set_mission_button("Recomeçar", "recomecar")
 	elif at >= list.size():
-		_mission_title.text = "Marte em %d ano%s!" % [game.state.year, "" if game.state.year == 1 else "s"]
+		_mission_title.text = "Ida e volta em %s, com %d de água" % [Texts.plural(game.state.year, "ano", "anos"), game.player().water]
 		_mission_text.text = str(m.get("win", ""))
 		_set_mission_button("Voo livre", "foguete")
 	elif game.ship().modules.is_empty():

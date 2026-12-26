@@ -18,6 +18,8 @@ const REASONS := {
 	"massa_seca_maxima": "Pesada demais para voar: massa seca {tem}, e o máximo é {max}.",
 	"sem_combustivel": "A nave não tem esse tanto de combustível.",
 	"nao_esta_na_mao": "Essa tecnologia não está entre as suas patentes.",
+	"fora_de_sitio": "Só dá para extrair água pousado num sítio.",
+	"sem_extracao": "A nave não tem como tirar água deste sítio.",
 	"nave_vazia": "Monte a nave no hangar antes de abastecer.",
 	"modulo_invalido": "Módulo não encontrado.",
 }
@@ -105,6 +107,8 @@ static func event(ev: Dictionary) -> String:
 			return "Lança %s à base por %d de água." % [ev["nome"], ev["custo"]]
 		"abastece":
 			return "Abastece %s: %d passos de combustível a bordo." % [plural(ev["tanques"], "tanque", "tanques"), ev["passos"]]
+		"extrai":
+			return "Tira %s de água de %s: %d passos a bordo." % [plural(ev["tanques"], "tanque", "tanques"), ev["em"], ev["passos"]]
 		"devolve":
 			return "Devolve %s à base." % plural(ev["tanques"], "tanque", "tanques")
 		"alija":
