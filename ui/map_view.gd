@@ -50,6 +50,11 @@ var pitch := 46.0
 var yaw := 0.0
 
 var _time := 0.0
+var _owner := -1                 # de quem é a nave principal
+var _rivals: Array[Dictionary] = []   # outras naves: {model, node, color, name, px}
+var drift := false               # menu: o mapa gira sozinho
+var rate := 1.0                  # velocidade da viagem animada
+var fixed_quality := 0           # 0 automática, 1 alta, 2 leve
 var _ship_at := Vector3.INF      # onde a nave aparece; desliza até ship_node
 var _font: Font
 var _camera: Camera3D
@@ -114,6 +119,9 @@ func _process(delta: float) -> void:
 		sp.rotate_y(delta * 0.05)
 	_time += delta
 	_tick += 1
+	if drift:
+		yaw += delta * 1.6
+		_place_camera()
 	var sailing: bool = is_sailing()
 	if sailing:
 		_advance_voyage(delta)
@@ -123,8 +131,8 @@ func _process(delta: float) -> void:
 	else:
 		_ship_at = Vector3.INF
 	_big = lerpf(_big, 1.0 if sailing else 0.0, 1.0 - exp(-delta * 3.0))
-	_layer_rect.modulate.a = lerpf(_layer_rect.modulate.a, 0.0 if sailing or cinema else 1.0, 1.0 - exp(-delta * 7.0))
-	if _dirty and not (sailing and _layer_rect.modulate.a < 0.05):
+	_layer_rect.modulate.a = lerpf(_layer_rect.modulate.a, 0.0 if sailing or cinema or drift else 1.0, 1.0 - exp(-delta * 7.0))
+	if _dirty and not ((sailing or drift) and _layer_rect.modulate.a < 0.05):
 		_dirty = false
 		_project()
 		_place_ship()
@@ -132,6 +140,7 @@ func _process(delta: float) -> void:
 		_layer.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if not paused:
 		_pose_ship(delta)
+		_pose_rivals()
 		_fx.queue_redraw()
 	_tune(delta)
 
@@ -153,7 +162,7 @@ func sail(path: Array, last_node: String, engine_id: String) -> void:
 	_engine = engine_id
 	var total := 0.0
 	var stops: Array = []
-	for leg: Flight.Leg in path:
+	for leg: Dictionary in path:
 		if leg.edge_in >= 0:
 			var pts: PackedVector3Array = _curves[leg.edge_in].duplicate()
 			var here: Vector3 = db.map.nodes[leg.node]["pos"]
@@ -164,7 +173,7 @@ func sail(path: Array, last_node: String, engine_id: String) -> void:
 					total += q.distance_to(_voyage[_voyage.size() - 1])
 				_voyage.append(q)
 				_marks.append(total)
-			if leg.notes.any(func(n: Dictionary) -> bool: return str(n["t"]) in ["queima", "queima_pouso"]):
+			if (leg.notes as Array).any(func(n: String) -> bool: return n in ["queima", "queima_pouso"]):
 				stops.append(total)
 		if leg.node == last_node:
 			break
@@ -193,7 +202,7 @@ func _advance_voyage(delta: float) -> void:
 	var u: float = _done / total
 	# Parte devagar, ganha velocidade e chega devagar.
 	var speed: float = _pace * (0.25 + 1.45 * sin(PI * clampf(u, 0.02, 0.98)))
-	_done = minf(total, _done + speed * minf(delta, 0.05))
+	_done = minf(total, _done + speed * rate * minf(delta, 0.05))
 	var at: Vector3 = _along(_done)
 	var ahead: Vector3 = _along(minf(total, _done + total * 0.03))
 	if ahead.distance_to(at) > 0.001:
@@ -256,6 +265,58 @@ func _pose_ship(_delta: float) -> void:
 	_ship.basis = Basis(rest.get_rotation_quaternion().slerp(fly_basis.get_rotation_quaternion(), smoothstep(0.1, 0.6, _big))).scaled(_ship.scale)
 
 
+## Naves dos outros jogadores: menores, com a cor e o nome de cada um.
+func set_rivals(list: Array) -> void:
+	while _rivals.size() < list.size():
+		var m := ShipModel.new()
+		m.layer = 2
+		_world.add_child(m)
+		_rivals.append({"model": m, "node": "", "px": Vector2.ZERO})
+	for i in _rivals.size():
+		var r: Dictionary = _rivals[i]
+		if i >= list.size():
+			r["node"] = ""
+			(r["model"] as ShipModel).visible = false
+			continue
+		r.merge(list[i], true)
+		(r["model"] as ShipModel).show_ship(db, list[i]["ship"])
+
+
+func _pose_rivals() -> void:
+	var spots := [Vector2(-62, -50), Vector2(66, -46), Vector2(-66, 48)]
+	var k: float = _ship_scale()
+	for i in _rivals.size():
+		var r: Dictionary = _rivals[i]
+		var m: ShipModel = r["model"]
+		m.visible = r["node"] != "" and not cinema
+		if not m.visible:
+			continue
+		var home: Vector3 = db.map.nodes[r["node"]]["pos"]
+		if _camera.is_position_behind(home) or _hidden.has(r["node"]):
+			m.visible = false
+			continue
+		r["at"] = _camera.unproject_position(home)
+		r["px"] = (r["at"] as Vector2) + ((spots[i] as Vector2) + Vector2(0, 2.5 * sin(_time * 1.3 + i * 2.0))) * k
+		var depth: float = maxf(2.0, (_camera.position - home).dot(_camera.basis.z) * 0.62)
+		m.position = _camera.project_position(r["px"], depth)
+		var px: float = depth * 2.0 * tan(deg_to_rad(_camera.fov / 2.0)) / get_viewport_rect().size.y
+		m.basis = (_camera.basis * Basis.from_euler(Vector3(0.25, 0.5 + 0.4 * sin(_time * 0.27 + i), 0.05))).scaled(Vector3.ONE * px * 68.0 * k / m.span)
+
+
+func _draw_rivals() -> void:
+	for r in _rivals:
+		if not (r["model"] as ShipModel).visible or not r.has("at"):
+			continue
+		var color: Color = r["color"]
+		var at: Vector2 = r["at"]
+		var dir: Vector2 = ((r["px"] as Vector2) - at).normalized()
+		_fx.draw_line(at + dir * 14.0, (r["px"] as Vector2) - dir * 18.0 * _ship_scale(), Color(color, 0.7), 1.5, true)
+		var w: float = _font.get_string_size(r["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var p: Vector2 = (r["px"] as Vector2) + Vector2(-w * 0.5, 34.0 * _ship_scale() + 6.0)
+		_fx.draw_string_outline(_font, p, r["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, COL_BG)
+		_fx.draw_string(_font, p, r["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color)
+
+
 ## Avisa que algo mudou e o mapa precisa de nova imagem.
 func refresh() -> void:
 	_dirty = true
@@ -293,7 +354,7 @@ func _tune(delta: float) -> void:
 	_fps_time = 0.0
 	_fps_frames = 0
 	_slow = _slow + 1 if fps < 45.0 and _time > 4.0 else 0
-	if _slow >= 2 and quality < QUALITY.size() - 1:
+	if fixed_quality == 0 and _slow >= 2 and quality < QUALITY.size() - 1:
 		_slow = 0
 		_set_quality(quality + 1)
 
@@ -302,6 +363,11 @@ func _tune(delta: float) -> void:
 func set_density(dense: float) -> void:
 	base_scale = clampf(1.5 / maxf(0.1, dense), 0.45, 1.0)
 	_set_quality(quality)
+
+
+func use_quality(mode: int) -> void:
+	fixed_quality = mode
+	_set_quality([quality, 0, QUALITY.size() - 1][mode])
 
 
 func _set_quality(level: int) -> void:
@@ -403,7 +469,18 @@ func _build_world() -> void:
 
 
 ## Refaz o modelo da nave quando os módulos ou o combustível mudam.
-func set_ship(ship: StackState) -> void:
+## Mostra uma nave como ela era antes do voo, para a animação.
+func show_model(who: int, ids: PackedStringArray, tanks: int, node: String) -> void:
+	_owner = who
+	_ship.build(db, ids, tanks)
+	ship_node = node
+	_ship_at = db.map.nodes[node]["pos"]
+
+
+func set_ship(ship: StackState, who: int = 0) -> void:
+	if who != _owner:
+		_owner = who
+		_ship_at = Vector3.INF
 	_ship.show_ship(db, ship)
 
 
@@ -702,6 +779,8 @@ func _move_camera(to: Vector3, dist: float, pit: float, yw: float, animate: bool
 
 # ------------------------------------------------------------------ entrada
 func _unhandled_input(event: InputEvent) -> void:
+	if drift:
+		return
 	if is_sailing():
 		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 			skip_voyage()
@@ -885,6 +964,7 @@ func _draw_fx() -> void:
 		var pulse: float = (27.0 + 4.0 * sin(_time * 5.0)) * k
 		_fx.draw_arc(_screen[hint_node], pulse, 0.0, TAU, 40, Color("faf089"), 3.5 * k, true)
 		_fx.draw_arc(_screen[hint_node], pulse + 7.0 * k, 0.0, TAU, 40, Color(0.98, 0.94, 0.54, 0.35), 2.0 * k, true)
+	_draw_rivals()
 	_draw_ship()
 
 

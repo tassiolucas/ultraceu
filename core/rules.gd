@@ -8,6 +8,12 @@ static func new_game(db: ContentDB, scenario_id: String, seed_value: int) -> Gam
 	var state := GameState.new()
 	state.seed_value = seed_value
 	state.scenario = scenario_id
+	state.players.append(new_player(db, sc, 0))
+	return state
+
+
+## Um jogador com a base, a nave e as patentes iniciais do cenário.
+static func new_player(db: ContentDB, sc: Dictionary, index: int) -> PlayerState:
 	var p := PlayerState.new()
 	p.name = str(sc.get("player", "Jogador"))
 	p.water = int(sc.get("water", 0))
@@ -15,20 +21,21 @@ static func new_game(db: ContentDB, scenario_id: String, seed_value: int) -> Gam
 		p.hand.append(str(t))
 	var base := StackState.new()
 	base.kind = "base"
+	base.owner = index
 	base.node = db.map.home
 	for t in sc.get("base", []):
 		base.modules.append(ModuleState.new(str(t)))
 	Flight.rebalance(db, base, 0.0)
 	var ship := StackState.new()
 	ship.kind = "nave"
+	ship.owner = index
 	ship.node = db.map.home
 	for t in sc.get("ship", []):
 		ship.modules.append(ModuleState.new(str(t)))
 	Flight.rebalance(db, ship, float(sc.get("ship_tanks", 0)))
 	p.stacks.append(base)
 	p.stacks.append(ship)
-	state.players.append(p)
-	return state
+	return p
 
 
 static func _log(state: GameState, ev: Dictionary) -> Array[Dictionary]:
@@ -217,7 +224,15 @@ static func jettison(_db: ContentDB, state: GameState, stack: StackState, steps:
 
 
 # ------------------------------------------------------------ passagem do ano
+## Passa a vez. Quando todos já jogaram, o ano vira.
 static func end_turn(_db: ContentDB, state: GameState) -> Array[Dictionary]:
+	if state.current < state.players.size() - 1:
+		state.current += 1
+		return _log(state, {"t": "vez", "quem": state.players[state.current].name})
+	state.current = 0
+	if state.scenario == "corrida" and (state.year >= state.limit or state.players.any(func(p: PlayerState) -> bool: return p.finished > 0)):
+		state.over = true
+		return _log(state, {"t": "fim"})
 	for p in state.players:
 		p.operation_done = false
 		for s in p.stacks:

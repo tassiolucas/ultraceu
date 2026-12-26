@@ -75,6 +75,16 @@ Atualizado em 25/12/2026.
 - `ui/flight_scene.gd`: cenas de partida, aerofrenagem, pouso (motor ou paraquedas), decolagem e perda. Tocar pula; dá para desligar no menu.
 - Nave pesada demais: o jogo calcula e oferece quanto de água soltar.
 
+## Feito (v0.8, 26/12): corrida, robôs, salas e menu
+
+- `core/race.gd`: trazer à órbita da Terra a amostra de cada mundo do objetivo; todos jogam o mesmo número de anos. Vários jogadores, um ano cada, sem interferência direta entre eles.
+- `core/bot.gd` e `core/turn.gd`: robôs em três níveis, com as mesmas regras e a mesma informação das pessoas.
+- `ui/menu.gd`: abertura, partidas, opções, sala, troca de mãos e resultado. `ui/partidas.gd`: salvamento automático no aparelho.
+- `web/rede.js` e `ui/rede.gd`: sala com código de 5 letras. Os aparelhos falam direto entre si (WebRTC); o serviço público do PeerJS só os apresenta. Quem cria a sala guarda a partida e move os robôs.
+- Cada jogada manda o estado inteiro e os acontecimentos; o outro lado confere e anima. Quem cai é notado em até 20 s, um robô joga por ele e o lugar volta quando ele retorna.
+- Teste local da sala: servidor `peer` em 127.0.0.1:9000 e a página com `?sinal=localhost:9000`.
+- Limite: sem servidor de retransmissão próprio, redes muito fechadas (VPN, empresa) podem impedir a ligação. O jogo confia nos participantes; não há proteção contra trapaça.
+
 ## Limites conhecidos
 
 - Ângulos dos mundos são de composição, não de uma data real; asteroides do cinturão ficam um pouco afastados do seu raio para dar leitura.
@@ -85,7 +95,7 @@ Atualizado em 25/12/2026.
 - Valores de água e classe dos sítios são de projeto, informados pela literatura.
 - Interface pensada para desktop 1600×900; ainda sem toque nem layout de celular.
 - Sem legenda de símbolos na tela (o texto sob o cursor explica cada espaço).
-- Um jogador, uma nave; sem postos nem carga.
+- Uma nave por jogador; sem postos nem carga.
 
 ## Ordem de ataque até 31/12
 

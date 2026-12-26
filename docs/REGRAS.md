@@ -66,6 +66,11 @@ Propulsor que exige suporte (gerador) só funciona com um na mesma nave. Havendo
 - Ações livres, com a nave junto da base: passar módulos entre base e nave, abastecer (1 de água = 1 tanque), devolver tanques, alijar passos.
 - Encerrar o ano libera nave e operação.
 
+## Corrida (`Race`)
+
+- Vale a amostra extraída no mundo pedido e trazida até a órbita baixa da Terra. Perder a nave perde as amostras a bordo.
+- A partida acaba no fim do ano em que alguém completa, ou no ano limite. Ordem: quem completou, amostras entregues, amostras a bordo, água.
+
 ## Ainda fora
 
 Leilão e mercado de patentes, prospecção, reivindicação, fábricas, produção fora da Terra, postos, carga, reatores, radiadores e calor, graus de combustível, ciclo solar e eventos, pontuação, política, mais de um jogador.

@@ -43,6 +43,8 @@ const ICONS := {
 	"foguete": "<path d='M12 2c4 3 5 7 5 11l-2 4H9l-2-4c0-4 1-8 5-11zM8 16l-3 5M16 16l3 5M12 18v4'/><circle cx='12' cy='10' r='1.800'/>",
 	"menos": "<path d='M5 12h14'/>",
 	"mais": "<path d='M12 5v14M5 12h14'/>",
+	"voltar": "<path d='M15 5l-7 7 7 7'/>",
+	"trofeu": "<path d='M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4M12 14v4M8 20h8'/>",
 	"certo": "<path d='M4 13l5 5L20 6'/>",
 	"aviso": "<path d='M12 3l10 18H2zM12 10v5M12 17.500v.500'/>",
 	"info": "<circle cx='12' cy='12' r='9'/><path d='M12 11v6M12 7v.500'/>",
@@ -177,7 +179,8 @@ static func button(text: String, icon_id: String, action: Callable, kind: String
 	if kind == "Doca":
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	b.pressed.connect(action)
+	if action.is_valid():
+		b.pressed.connect(action)
 	b.button_down.connect(squeeze.bind(b, 0.95))
 	b.button_up.connect(squeeze.bind(b, 1.0))
 	return b

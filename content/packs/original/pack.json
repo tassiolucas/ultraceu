@@ -215,6 +215,161 @@
     "win": "A tripulação voltou com combustível feito em Marte. Dá para gastar menos anos ou menos água?",
     "lost": "A nave se perdeu. Toque em [b]Recomeçar[/b] e tente de novo; desta vez, use a margem de segurança."
    }
+  },
+  "corrida": {
+   "name": "Corrida",
+   "water": 24,
+   "ship": [
+    "capsula_criogenica"
+   ],
+   "ship_tanks": 0,
+   "base": [
+    "motor_nuclear_termico",
+    "propulsor_hall",
+    "painel_fotovoltaico"
+   ],
+   "hand": [
+    "vela_fotonica",
+    "motor_ionico",
+    "gerador_nuclear",
+    "robo_minerador",
+    "refinaria_isru"
+   ]
+  }
+ },
+ "goals": {
+  "lua": {
+   "name": "Lua",
+   "text": "Traga gelo da Cratera Shackleton.",
+   "art": "lua",
+   "targets": [
+    {
+     "id": "lua",
+     "name": "Lua",
+     "bodies": [
+      "lua"
+     ]
+    }
+   ]
+  },
+  "marte": {
+   "name": "Marte",
+   "text": "Traga água de qualquer sítio de Marte.",
+   "art": "marte",
+   "targets": [
+    {
+     "id": "marte",
+     "name": "Marte",
+     "bodies": [
+      "marte"
+     ]
+    }
+   ]
+  },
+  "asteroide": {
+   "name": "Asteroide próximo",
+   "text": "Bennu, Ryugu ou Nereu: gravidade quase nula, pouca água.",
+   "art": "asteroide",
+   "targets": [
+    {
+     "id": "asteroide",
+     "name": "asteroide próximo",
+     "bodies": [
+      "bennu",
+      "ryugu",
+      "nereu"
+     ]
+    }
+   ]
+  },
+  "ceres": {
+   "name": "Ceres",
+   "text": "Longa viagem até o cinturão, com muita água no destino.",
+   "art": "ceres",
+   "targets": [
+    {
+     "id": "ceres",
+     "name": "Ceres",
+     "bodies": [
+      "ceres"
+     ]
+    }
+   ]
+  },
+  "volta": {
+   "name": "Grande volta",
+   "text": "Lua, Marte e um asteroide, na ordem que quiser.",
+   "art": "volta",
+   "targets": [
+    {
+     "id": "lua",
+     "name": "Lua",
+     "bodies": [
+      "lua"
+     ]
+    },
+    {
+     "id": "marte",
+     "name": "Marte",
+     "bodies": [
+      "marte"
+     ]
+    },
+    {
+     "id": "asteroide",
+     "name": "asteroide próximo",
+     "bodies": [
+      "bennu",
+      "ryugu",
+      "nereu"
+     ]
+    }
+   ]
+  },
+  "explorador": {
+   "name": "Explorador",
+   "text": "Cinco mundos: Lua, Marte, uma lua de Marte, asteroide próximo e Ceres. Partida longa: escolha 25 anos.",
+   "art": "",
+   "targets": [
+    {
+     "id": "lua",
+     "name": "Lua",
+     "bodies": [
+      "lua"
+     ]
+    },
+    {
+     "id": "marte",
+     "name": "Marte",
+     "bodies": [
+      "marte"
+     ]
+    },
+    {
+     "id": "asteroide",
+     "name": "asteroide próximo",
+     "bodies": [
+      "bennu",
+      "ryugu",
+      "nereu"
+     ]
+    },
+    {
+     "id": "luas_marte",
+     "name": "lua de Marte",
+     "bodies": [
+      "fobos",
+      "deimos"
+     ]
+    },
+    {
+     "id": "ceres",
+     "name": "Ceres",
+     "bodies": [
+      "ceres"
+     ]
+    }
+   ]
   }
  }
 }

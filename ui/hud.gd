@@ -21,6 +21,7 @@ var _mission_title: Label
 var _mission_text: RichTextLabel
 var _mission_dots: Control
 var _mission_button: Button
+var _score_button: Button
 var _why_open := false
 var _dock: PanelContainer
 var _dock_box: BoxContainer
@@ -86,11 +87,13 @@ func _build_top() -> void:
 	_water = w[1]
 	_row.add_child(_water_chip)
 	_row.add_child(Style.spacer())
-	for b: Array in [["mapa", "vistas"], ["menu", "menu"]]:
+	for b: Array in [["trofeu", "placar"], ["mapa", "vistas"], ["menu", "menu"]]:
 		var btn: Button = Style.button("", b[0], toggle.bind(b[1]))
 		btn.add_theme_stylebox_override("normal", Style.box(Style.PANEL, 14, Style.LINE, 10))
 		btn.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		_row.add_child(btn)
+		if b[1] == "placar":
+			_score_button = btn
 
 	_mission = PanelContainer.new()
 	_mission.add_theme_stylebox_override("panel", Style.box(Style.PANEL, 14, Color(Style.GOLD, 0.35), 10))
@@ -215,7 +218,7 @@ func _process(delta: float) -> void:
 	var hide_dock: bool = panel_kind != "" and (_portrait or size.x < 1000.0)
 	_dock_t = lerpf(_dock_t, 0.0 if hide_dock else 1.0, ease_in)
 
-	var room: float = size.x - 330.0
+	var room: float = size.x - (390.0 if _score_button.visible else 330.0)
 	if panel_kind != "" and not _portrait:
 		room = minf(room, size.x - 360.0 - _mission.global_position.x - 10.0)
 	_mission.custom_minimum_size.x = 0.0 if _portrait else clampf(room, 240.0, 620.0)
@@ -318,13 +321,15 @@ func _fill_panel() -> void:
 		"menu":
 			_panel_title.text = "Menu"
 			_menu_item("Diário de bordo", "livro", open.bind("diario"))
-			_menu_item("Salvar partida", "salvar", game.on_save)
-			_menu_item("Carregar partida", "carregar", game.on_load_game)
-			_menu_item("Recomeçar", "recomecar", game.restart)
-			_menu_item("Cenas de voo: %s" % ("ligadas" if game.show_flight else "desligadas"), "foguete", func() -> void:
-				game.show_flight = not game.show_flight
-				game.refresh())
-			_menu_item("Voo livre" if game.state.scenario == "corrida_marte" else "Corrida a Marte", "foguete", game.on_mode)
+			if not game.rede.ativa:
+				_menu_item("Recomeçar", "recomecar", game.restart)
+			_menu_item("Opções", "menu", func() -> void:
+				close_panel()
+				game.menu.show_page("opcoes"))
+			_menu_item("Sair para o menu", "voltar", game.go_to_menu)
+			_body.add_child(Style.para("A partida fica salva neste aparelho.", 13, Style.DIM))
+		"placar":
+			_fill_score()
 		"diario":
 			_panel_title.text = "Diário de bordo"
 			for i in range(log_lines.size() - 1, maxi(-1, log_lines.size() - 40), -1):
@@ -335,6 +340,36 @@ func _menu_item(text: String, icon_id: String, action: Callable) -> void:
 	var b: Button = Style.button(text, icon_id, action)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_body.add_child(b)
+
+
+func _fill_score() -> void:
+	_panel_title.text = "Placar"
+	_panel_sub.visible = true
+	_panel_sub.text = "Ano %d de %d" % [game.state.year, game.state.limit]
+	var goals: Array = Race.targets(game.db, game.state)
+	for i in Race.ranking(game.state):
+		var p: PlayerState = game.state.players[i]
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", Style.box(Style.RAISED, 14, Color(Menu.CORES[i], 0.9 if i == game.state.current else 0.35), 10, 2))
+		_body.add_child(card)
+		var v: VBoxContainer = Style.col(4)
+		card.add_child(v)
+		var h: HBoxContainer = Style.row(8)
+		v.add_child(h)
+		h.add_child(Style.para(p.name + (" · joga agora" if i == game.state.current and not game.state.over else ""), 17, Menu.CORES[i], 750))
+		h.add_child(Style.stat("agua", str(p.water), Style.WATER, 15))
+		for t: Dictionary in goals:
+			var id: String = t["id"]
+			var got: bool = p.delivered.has(id)
+			var has: bool = p.aboard.has(id)
+			v.add_child(_line("certo" if got else ("foguete" if has else "mira"), "%s: %s" % [(t["name"] as String).capitalize() if (t["name"] as String).length() < 6 else t["name"], "entregue" if got else ("amostra a bordo" if has else "falta")], Style.TEAL if got else (Style.GOLD if has else Style.DIM)))
+		var where: String = "sem nave" if p.ship().modules.is_empty() else str(game.db.map.nodes[p.ship().node]["name"])
+		v.add_child(Style.para("Nave em: " + where if where != "sem nave" else "Sem nave no momento", 13, Style.DIM))
+		if not p.ship().modules.is_empty():
+			var node: String = p.ship().node
+			v.add_child(Style.button("Ver no mapa", "mira", func() -> void:
+				close_panel()
+				game.map_view.center_on(node)))
 
 
 func _fill_destination() -> void:
@@ -534,6 +569,14 @@ func refresh() -> void:
 	dig.visible = gain > 0
 	dig.text = "Extrair +%d" % gain
 	dig.disabled = p.operation_done
+	_score_button.visible = game.state.players.size() > 1
+	var mine: bool = game.can_act()
+	_dock.modulate.a = 1.0 if mine else 0.45
+	for b: Button in [targets["fuel"], (targets["fuel"] as Button).get_parent().get_child(0), targets["hangar"], targets["end"]]:
+		b.disabled = not mine
+	if not mine:
+		(targets["income"] as Button).disabled = true
+		(targets["extract"] as Button).disabled = true
 	_measure_burns()
 	_gauge.queue_redraw()
 	if game.selected != _last_selected:
@@ -607,7 +650,69 @@ func _draw_gauge() -> void:
 
 
 # ------------------------------------------------------------------ missão
+## Corrida: de quem é a vez e o que falta trazer.
+func _show_race() -> void:
+	var st: GameState = game.state
+	var p: PlayerState = game.player()
+	_mission.visible = true
+	_mission_button.visible = true
+	_hint = ""
+	game.map_view.hint_node = ""
+	_mission_dots.queue_redraw()
+	if st.over:
+		_mission_title.text = "Fim da corrida"
+		_mission_text.text = "Vencedor: %s" % st.players[Race.ranking(st)[0]].name
+		_set_mission_button("Resultado", "trofeu")
+		return
+	if st.current != game.seat():
+		var other: PlayerState = st.players[st.current]
+		_mission_title.text = "Vez de %s" % other.name
+		_mission_text.text = "Calculando a rota…" if other.kind == "robo" else "Esperando a jogada."
+		_mission_button.visible = false
+		return
+	var missing: PackedStringArray = []
+	var carried: PackedStringArray = []
+	var next := ""
+	for t: Dictionary in Race.targets(game.db, st):
+		if p.aboard.has(t["id"]):
+			carried.append(t["name"])
+		elif not p.delivered.has(t["id"]):
+			missing.append(t["name"])
+			if next == "":
+				next = _best_site(t["bodies"])
+	_mission_title.text = "%s · ano %d de %d" % [Race.goals(game.db)[st.goal]["name"], st.year, st.limit]
+	var text := ""
+	if p.ship().modules.is_empty():
+		text = "Monte uma nave no [b]Hangar[/b]."
+		_hint = "hangar"
+	if not carried.is_empty():
+		text += "A bordo: [b]%s[/b]. Leve até a órbita da Terra. " % ", ".join(carried)
+		next = game.db.map.home
+	if not missing.is_empty():
+		text += "Falta extrair água em: [b]%s[/b]." % ", ".join(missing)
+	_mission_text.text = text.strip_edges()
+	game.map_view.hint_node = next
+	_mission_button.visible = next != ""
+	_set_mission_button("Mostrar", "mira")
+
+
+## O sítio com mais água entre os mundos que valem.
+func _best_site(bodies: Array) -> String:
+	var best := ""
+	var most := 0
+	for id: String in game.db.map.nodes:
+		if game.db.map.is_site(id) and bodies.has(game.db.map.nodes[id]["body"]):
+			var w: int = int(game.db.map.nodes[id]["site"]["water"])
+			if w > most:
+				most = w
+				best = id
+	return best
+
+
 func _show_mission() -> void:
+	if game.state.scenario == "corrida":
+		_show_race()
+		return
 	var m: Dictionary = Mission.data(game.db, game.state.scenario)
 	var list: Array = m.get("steps", [])
 	_mission.visible = not list.is_empty()
@@ -624,7 +729,7 @@ func _show_mission() -> void:
 	elif at >= list.size():
 		_mission_title.text = "Ida e volta em %s, com %d de água" % [Texts.plural(game.state.year, "ano", "anos"), game.player().water]
 		_mission_text.text = str(m.get("win", ""))
-		_set_mission_button("Voo livre", "foguete")
+		_set_mission_button("Menu", "menu")
 	elif game.ship().modules.is_empty():
 		_mission_title.text = "Monte a nave"
 		_mission_text.text = "Abra o [b]Hangar[/b] e monte pelo menos uma peça com motor."
@@ -658,9 +763,15 @@ func _set_mission_button(text: String, icon_id: String) -> void:
 
 
 func _on_mission_button() -> void:
+	if game.state.scenario == "corrida":
+		if game.state.over:
+			game.menu.show_page("fim")
+		else:
+			game.map_view.center_on(game.map_view.hint_node, 13.0)
+		return
 	var at: int = game.state.mission_step
 	if at >= Mission.steps(game.db, game.state.scenario).size():
-		game.on_mode()
+		game.go_to_menu()
 	elif Mission.lost(game.state):
 		game.restart()
 	else:
@@ -668,6 +779,14 @@ func _on_mission_button() -> void:
 
 
 func _draw_dots() -> void:
+	if game.state.scenario == "corrida":
+		var goals: Array = Race.targets(game.db, game.state)
+		var gw: float = (_mission_dots.size.x - 4.0 * float(goals.size() - 1)) / float(goals.size())
+		for i in goals.size():
+			var id: String = goals[i]["id"]
+			var gc: Color = Style.TEAL if game.player().delivered.has(id) else (Style.GOLD if game.player().aboard.has(id) else Color(1, 1, 1, 0.14))
+			_mission_dots.draw_style_box(Style.box(gc, 2), Rect2(float(i) * (gw + 4.0), 0, gw, 4))
+		return
 	var n: int = Mission.steps(game.db, game.state.scenario).size()
 	var w: float = (_mission_dots.size.x - 4.0 * float(n - 1)) / maxf(1.0, float(n))
 	for i in n:

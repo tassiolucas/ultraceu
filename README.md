@@ -29,6 +29,9 @@ Esta é a versão 0.5: a Corrida a Marte guiada, o hangar onde a nave 3D muda co
 - **Salvar e carregar**, com semente de dados gravada.
 - **386 verificações automáticas** das regras, sem interface.
 
+- Corrida de 1 a 4 jogadores: seis destinos, robôs em três níveis, amigos no mesmo aparelho ou em aparelhos diferentes com um código de sala.
+- Partidas salvas sozinhas no aparelho, com "Continuar" no menu; opções de cenas, ritmo, tamanho e qualidade.
+
 ## Como abrir
 
 1. Instale o [Godot 4.8](https://godotengine.org/download) (versão padrão, sem .NET).
@@ -51,6 +54,8 @@ godot --headless --path . -s tests/run_tests.gd
 ```
 
 O mesmo roda no GitHub Actions (`.github/workflows/pagina.yml`), que também publica a página a cada push na `main`.
+
+`tests/robos.gd` joga partidas inteiras entre robôs em cada destino.
 
 ## Mapa
 

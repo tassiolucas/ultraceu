@@ -107,6 +107,16 @@ static func event(ev: Dictionary) -> String:
 			return "Lança %s à base por %d de água." % [ev["nome"], ev["custo"]]
 		"abastece":
 			return "Abastece %s: %d passos de combustível a bordo." % [plural(ev["tanques"], "tanque", "tanques"), ev["passos"]]
+		"vez":
+			return "Vez de %s." % ev["quem"]
+		"fim":
+			return "Fim da corrida."
+		"amostra":
+			return "%s recolheu uma amostra: %s." % [ev["quem"], ev["mundo"]]
+		"entrega":
+			return "%s entregou a amostra: %s." % [ev["quem"], ev["mundo"]]
+		"completou":
+			return "%s completou a corrida no ano %d!" % [ev["quem"], ev["ano"]]
 		"extrai":
 			return "Tira %s de água de %s: %d passos a bordo." % [plural(ev["tanques"], "tanque", "tanques"), ev["em"], ev["passos"]]
 		"devolve":

@@ -10,3 +10,7 @@
 - **Fonte:** [Exo 2](https://github.com/googlefonts/Exo-2.0), licença SIL OFL (`assets/fontes/OFL.txt`).
 
 O uso deste material não significa endosso da NASA. As imagens são preparadas por `tools/mundos.py`.
+
+## Conexão entre aparelhos
+
+- [PeerJS](https://peerjs.com) 1.5.5, licença MIT (`web/peerjs-LICENSE.txt`).

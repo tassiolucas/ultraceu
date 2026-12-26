@@ -31,6 +31,8 @@ jobs:
         run: $RUNNER_TEMP/godot --headless --path . -s tests/run_tests.gd
       - name: Auditoria com partidas aleatórias
         run: $RUNNER_TEMP/godot --headless --path . -s tests/auditoria.gd
+      - name: Partidas completas entre robôs
+        run: $RUNNER_TEMP/godot --headless --path . -s tests/robos.gd
       - name: Modelos de exportação em cache
         id: modelos
         uses: actions/cache@v4
@@ -48,6 +50,7 @@ jobs:
         run: |
           mkdir -p build/web
           $RUNNER_TEMP/godot --headless --path . --export-release Web build/web/index.html
+          cp web/* build/web/
           test -s build/web/index.pck && test -s build/web/index.wasm
       - name: Publicar no ramo gh-pages
         if: github.ref == 'refs/heads/main'
