@@ -291,6 +291,7 @@ func _fill_panel() -> void:
 	targets.erase("fly0")
 	targets.erase("fly1")
 	targets.erase("safety")
+	targets.erase("lighten")
 	if panel_kind == "":
 		return
 	Style.clear(_body)
@@ -320,6 +321,9 @@ func _fill_panel() -> void:
 			_menu_item("Salvar partida", "salvar", game.on_save)
 			_menu_item("Carregar partida", "carregar", game.on_load_game)
 			_menu_item("Recomeçar", "recomecar", game.restart)
+			_menu_item("Cenas de voo: %s" % ("ligadas" if game.show_flight else "desligadas"), "foguete", func() -> void:
+				game.show_flight = not game.show_flight
+				game.refresh())
 			_menu_item("Voo livre" if game.state.scenario == "corrida_marte" else "Corrida a Marte", "foguete", game.on_mode)
 		"diario":
 			_panel_title.text = "Diário de bordo"
@@ -392,6 +396,16 @@ func _fill_destination() -> void:
 		_note("Monte uma nave com propulsor para ver as rotas.", "aviso", Style.WARN)
 		_body.add_child(Style.button("Abrir o hangar", "hangar", game.toggle_hangar, "Forte"))
 	else:
+		var drop: int = GameRules.steps_to_lighten(game.db, ship, game.engine, game.afterburn, id)
+		if drop > 0:
+			var now: float = Flight.fuel_mass(game.db, ship)
+			var left: float = game.db.strip.mass_at(float(ship.wet_pos - drop)) - float(Flight.dry_mass(game.db, ship))
+			_note("Nave pesada demais", "massa", Style.WARN)
+			_body.add_child(Style.para("Com %s de água o motor não vence o peso. Ficando com %s, dá para chegar lá ainda neste ano." % [Game.num(snappedf(now, 0.1)), Game.num(snappedf(left, 0.1))], 14))
+			var b: Button = Style.button("Soltar %s de água" % Game.num(snappedf(now - left, 0.1)), "agua", game.on_lighten.bind(drop), "Forte")
+			targets["lighten"] = b
+			_body.add_child(b)
+			return
 		_note("Fora de alcance neste ano", "aviso", Style.WARN)
 		var why: Verdict = Flight.diagnose(game.db, ship, game.engine, game.afterburn, id)
 		for r in why.reasons:
@@ -627,6 +641,8 @@ func _show_mission() -> void:
 			_hint = "fly0"
 		if node != "" and node == game.selected:
 			_hint = "fly0" if game.safety or not targets.has("safety") else "safety"
+			if targets.has("lighten"):
+				_hint = "lighten"
 		var lost_node: bool = node == "" and _hint.begins_with("fly") and game.options.is_empty()
 		if lost_node:
 			node = str((step["done"]["nodes"] as Array)[0])

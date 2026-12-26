@@ -5,8 +5,9 @@ class_name MapView extends Node2D
 
 signal node_clicked(id: String)
 signal node_hovered(id: String)
+signal arrived                    # a nave terminou a viagem animada
 
-const SHIP_PX := Vector2i(170, 120)      # tamanho da nave sobre o mapa
+const SHIP_PX := 120.0           # comprimento da nave na tela, parada
 const COL_SHIP := Color("ffe08a")
 const COL_BG := Color("05070f")
 const COL_LINE := Color("6f86b5")
@@ -54,11 +55,19 @@ var _font: Font
 var _camera: Camera3D
 var _world: Node3D
 var _ship: ShipModel
-var _ship_view: SubViewport
-var _voyage := PackedVector3Array()
-var _voyage_speed := 10.0
-var _ship_goal := Vector2(-90, 90)
-var _ship_off := Vector2(-90, 90)
+var _voyage := PackedVector3Array()     # pontos do caminho; vazio = parada
+var _marks := PackedFloat32Array()      # distância percorrida em cada ponto
+var _burns: Array = []                  # [distância, freia?]
+var _done := 0.0                        # quanto já andou
+var _pace := 1.0
+var _flip := 0.0                        # 0 = proa à frente; 1 = popa à frente, freando
+var _heading := Vector3.RIGHT
+var _engine := ""
+var _ship_px := Vector2.ZERO           # onde a nave está na tela
+var _big := 0.0                         # 0 parada, 1 em viagem (nave maior)
+var _cam_from: Array = []
+var _ship_goal := Vector2(-50, -50)
+var _ship_off := Vector2(-50, -50)
 var _spinners: Array[Node3D] = []
 var _bodies: Dictionary = {}      # id -> {pos, r, name}
 var _curves: Array[PackedVector3Array] = []
@@ -72,6 +81,7 @@ var _hover := ""
 var _tween: Tween
 var compact := false              # tela de celular
 var free_area := Rect2(450, 140, 1000, 650)   # onde não há painéis por cima
+var cinema := false              # um voo está sendo mostrado
 var paused := false               # o hangar cobre o mapa
 var quality := 0
 var base_scale := 1.0              # telas muito densas não precisam de todos os pixels na cena 3D
@@ -104,65 +114,146 @@ func _process(delta: float) -> void:
 		sp.rotate_y(delta * 0.05)
 	_time += delta
 	_tick += 1
-	var sailing := false
-	if ship_node != "":
+	var sailing: bool = is_sailing()
+	if sailing:
+		_advance_voyage(delta)
+	elif ship_node != "":
 		var goal: Vector3 = db.map.nodes[ship_node]["pos"]
-		if not _voyage.is_empty():
-			_advance_voyage(delta)
-			sailing = true
-		else:
-			_ship_at = goal if _ship_at == Vector3.INF else _ship_at.lerp(goal, 1.0 - exp(-delta * 4.0))
-			sailing = _ship_at.distance_to(goal) > 0.02
+		_ship_at = goal if _ship_at == Vector3.INF else _ship_at.lerp(goal, 1.0 - exp(-delta * 4.0))
 	else:
 		_ship_at = Vector3.INF
-	if _dirty:
+	_big = lerpf(_big, 1.0 if sailing else 0.0, 1.0 - exp(-delta * 3.0))
+	_layer_rect.modulate.a = lerpf(_layer_rect.modulate.a, 0.0 if sailing or cinema else 1.0, 1.0 - exp(-delta * 7.0))
+	if _dirty and not (sailing and _layer_rect.modulate.a < 0.05):
 		_dirty = false
 		_project()
+		_place_ship()
 		_symbols.queue_redraw()
 		_layer.render_target_update_mode = SubViewport.UPDATE_ONCE
-		_place_ship()
-	elif sailing and _tick % 8 == 0:
-		_place_ship()
-	# A foto da nave gira devagar: metade dos quadros basta.
-	if ship_node != "" and not paused and _tick % 2 == 0:
-		_ship_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if not paused:
+		_pose_ship(delta)
 		_fx.queue_redraw()
 	_tune(delta)
 
 
-## A nave percorre a rota voada, trecho por trecho, e a câmera vai atrás.
-func sail(path: Array) -> void:
+func body_name(id: String) -> String:
+	return str(_bodies[id]["name"]).capitalize() if _bodies.has(id) else ""
+
+
+func is_sailing() -> bool:
+	return not _voyage.is_empty()
+
+
+## A nave percorre a rota voada. Acelera nas queimas de partida, vira de popa e
+## freia nas de chegada, e a câmera vai junto. Emite `arrived` no fim.
+func sail(path: Array, last_node: String, engine_id: String) -> void:
 	_voyage = PackedVector3Array()
-	for leg: Flight.Leg in path:
-		if leg.edge_in < 0:
-			continue
-		var pts: PackedVector3Array = _curves[leg.edge_in].duplicate()
-		var here: Vector3 = db.map.nodes[leg.node]["pos"]
-		if pts[0].distance_to(here) < pts[pts.size() - 1].distance_to(here):
-			pts.reverse()
-		_voyage.append_array(pts)
-	if _voyage.is_empty():
-		return
+	_marks = PackedFloat32Array()
+	_burns.clear()
+	_engine = engine_id
 	var total := 0.0
-	for i in range(1, _voyage.size()):
-		total += _voyage[i].distance_to(_voyage[i - 1])
-	_voyage_speed = maxf(4.0, total / 2.6)
+	var stops: Array = []
+	for leg: Flight.Leg in path:
+		if leg.edge_in >= 0:
+			var pts: PackedVector3Array = _curves[leg.edge_in].duplicate()
+			var here: Vector3 = db.map.nodes[leg.node]["pos"]
+			if pts[0].distance_to(here) < pts[pts.size() - 1].distance_to(here):
+				pts.reverse()
+			for q in pts:
+				if not _voyage.is_empty():
+					total += q.distance_to(_voyage[_voyage.size() - 1])
+				_voyage.append(q)
+				_marks.append(total)
+			if leg.notes.any(func(n: Dictionary) -> bool: return str(n["t"]) in ["queima", "queima_pouso"]):
+				stops.append(total)
+		if leg.node == last_node:
+			break
+	if total < 0.01:
+		_voyage = PackedVector3Array()
+		arrived.emit.call_deferred()
+		return
+	for k in stops.size():
+		_burns.append([stops[k], stops.size() > 1 and k == stops.size() - 1 or float(stops[k]) > total * 0.6])
+	_done = 0.0
+	_flip = 0.0
+	_pace = total / clampf(2.4 + total * 0.12, 3.2, 6.5)
 	_ship_at = _voyage[0]
-	_move_camera(_voyage[_voyage.size() - 1], distance, pitch, yaw, true, 2.8)
+	_heading = (_voyage[1] - _voyage[0]).normalized()
+	_stop_tween()
+	_cam_from = [target, distance, pitch, yaw]
+
+
+func skip_voyage() -> void:
+	if is_sailing():
+		_done = _marks[_marks.size() - 1]
 
 
 func _advance_voyage(delta: float) -> void:
-	var left: float = _voyage_speed * delta
-	while not _voyage.is_empty() and left > 0.0:
-		var d: float = _ship_at.distance_to(_voyage[0])
-		if d <= left:
-			_ship_at = _voyage[0]
-			_voyage.remove_at(0)
-			left -= d
+	var total: float = _marks[_marks.size() - 1]
+	var u: float = _done / total
+	# Parte devagar, ganha velocidade e chega devagar.
+	var speed: float = _pace * (0.25 + 1.45 * sin(PI * clampf(u, 0.02, 0.98)))
+	_done = minf(total, _done + speed * minf(delta, 0.05))
+	var at: Vector3 = _along(_done)
+	var ahead: Vector3 = _along(minf(total, _done + total * 0.03))
+	if ahead.distance_to(at) > 0.001:
+		_heading = _heading.slerp((ahead - at).normalized(), 1.0 - exp(-delta * 6.0)).normalized()
+	_ship_at = at
+	var span: float = clampf(total * 0.13, 0.5, 3.0)
+	var power := 0.0
+	var turned := false
+	for b: Array in _burns:
+		var d: float = _done - float(b[0])
+		if b[1]:
+			turned = turned or (d > -span * 2.6 and d < span)
+			power = maxf(power, smoothstep(-span * 1.5, -span * 1.1, d) * (1.0 - smoothstep(0.0, span * 0.5, d)))
 		else:
-			_ship_at = _ship_at.move_toward(_voyage[0], left)
-			left = 0.0
+			power = maxf(power, smoothstep(-span * 0.5, -span * 0.2, d) * (1.0 - smoothstep(span, span * 1.7, d)))
+	var before: float = _flip
+	_flip = move_toward(_flip, 1.0 if turned else 0.0, delta * 1.6)
+	_ship.burn(_engine, power)
+	_ship.thrusters(1.0 if absf(_flip - before) > 0.0001 else 0.0)
+	# Câmera: entra na viagem em meio segundo e segue de perto.
+	var k: float = smoothstep(0.0, 0.18, u)
+	target = (_cam_from[0] as Vector3).lerp(at, k)
+	distance = lerpf(_cam_from[1], 17.0 * fit(), k)
+	pitch = lerpf(_cam_from[2], 30.0, k)
+	yaw = float(_cam_from[3]) + 16.0 * sin(u * PI)
+	_place_camera()
+	if _done >= total:
+		_voyage = PackedVector3Array()
+		_ship.burn("", 0.0)
+		_ship.thrusters(0.0)
+		arrived.emit()
+
+
+func _along(d: float) -> Vector3:
+	var i: int = clampi(_marks.bsearch(d), 1, _marks.size() - 1)
+	var a: float = _marks[i - 1]
+	var b: float = _marks[i]
+	return _voyage[i - 1].lerp(_voyage[i], 0.0 if b - a < 0.00001 else clampf((d - a) / (b - a), 0.0, 1.0))
+
+
+## A nave fica na própria cena do mapa, à frente dos mundos, com tamanho de tela
+## constante: flutua ao lado do ponto quando parada e vai sobre a rota em viagem.
+func _pose_ship(_delta: float) -> void:
+	_ship.visible = _ship_at != Vector3.INF and not _camera.is_position_behind(_ship_at)
+	if not _ship.visible:
+		return
+	_ship_off = _ship_off.lerp(_ship_goal, 0.1)
+	var k: float = _ship_scale()
+	var at: Vector2 = _camera.unproject_position(_ship_at)
+	_ship_px = at + (_ship_off + Vector2(0, 3.0 * sin(_time * 1.6))) * (1.0 - _big)
+	var depth: float = maxf(2.0, (_camera.position - _ship_at).dot(_camera.basis.z) * 0.62)
+	_ship.position = _camera.project_position(_ship_px, depth)
+	var px: float = depth * 2.0 * tan(deg_to_rad(_camera.fov / 2.0)) / get_viewport_rect().size.y
+	_ship.scale = Vector3.ONE * px * SHIP_PX * k * (1.0 + 0.9 * _big) / _ship.span
+	var rest: Basis = _camera.basis * Basis.from_euler(Vector3(0.25, 0.5 + 0.4 * sin(_time * 0.3), 0.08 * sin(_time * 0.7)))
+	var x: Vector3 = _heading * _ship.push_dir(_engine)
+	var z: Vector3 = _camera.basis.z
+	var y: Vector3 = z.cross(x).normalized() if absf(z.dot(x)) < 0.98 else _camera.basis.y
+	var fly_basis := Basis(x, y, x.cross(y)).rotated(y, PI * smoothstep(0.0, 1.0, _flip)).rotated(x, 0.25 * sin(_time * 0.8))
+	_ship.basis = Basis(rest.get_rotation_quaternion().slerp(fly_basis.get_rotation_quaternion(), smoothstep(0.1, 0.6, _big))).scaled(_ship.scale)
 
 
 ## Avisa que algo mudou e o mapa precisa de nova imagem.
@@ -299,19 +390,21 @@ func _build_world() -> void:
 	for b: Dictionary in db.map.meta.get("bodies", []):
 		_build_body(b)
 	_build_belt()
-	_ship_view = ShipModel.studio(true)
-	_ship_view.size = SHIP_PX * 2
-	_ship_view.render_target_update_mode = SubViewport.UPDATE_ONCE
-	_ship_view.msaa_3d = Viewport.MSAA_2X
-	add_child(_ship_view)
 	_ship = ShipModel.new()
-	_ship_view.add_child(_ship)
+	_ship.layer = 2
+	_world.add_child(_ship)
+	for spec: Array in [[Vector3(-38, 35, 0), 1.5, Color("fff3dd")], [Vector3(15, -140, 0), 0.8, Color("7fa8ff")]]:
+		var light := DirectionalLight3D.new()
+		light.rotation_degrees = spec[0]
+		light.light_energy = spec[1]
+		light.light_color = spec[2]
+		light.light_cull_mask = 2
+		_world.add_child(light)
 
 
 ## Refaz o modelo da nave quando os módulos ou o combustível mudam.
 func set_ship(ship: StackState) -> void:
 	_ship.show_ship(db, ship)
-	_ship.frame(_ship_view.get_node("Camera"), float(SHIP_PX.x) / float(SHIP_PX.y))
 
 
 func _build_body(b: Dictionary) -> void:
@@ -609,6 +702,10 @@ func _move_camera(to: Vector3, dist: float, pit: float, yw: float, animate: bool
 
 # ------------------------------------------------------------------ entrada
 func _unhandled_input(event: InputEvent) -> void:
+	if is_sailing():
+		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+			skip_voyage()
+		return
 	if event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
 		if st.pressed:
@@ -758,12 +855,12 @@ func _free_offset(at: Vector2) -> Vector2:
 	var k: float = _ship_scale()
 	var best: Vector2 = _ship_goal
 	var best_cost := INF
-	for i in 16:
-		var off: Vector2 = Vector2.from_angle(TAU * float(i % 8) / 8.0 + 0.4) * (125.0 if i < 8 else 175.0) * k
+	for i in 36:
+		var off: Vector2 = Vector2.from_angle(TAU * float(i % 12) / 12.0 + 0.4) * [78.0, 112.0, 150.0][i / 12] * k
 		var c: Vector2 = at + off
-		var cost: float = 0.0 if i < 8 else 0.5
+		var cost: float = 0.45 * float(i / 12)
 		for id: String in _screen:
-			if not _hidden.has(id) and c.distance_to(_screen[id]) < 16.0 + 62.0 * k:
+			if not _hidden.has(id) and c.distance_to(_screen[id]) < 14.0 + 52.0 * k:
 				cost += 1.0
 		for b: Dictionary in _bodies.values():
 			if not _camera.is_position_behind(b["pos"]):
@@ -783,7 +880,7 @@ func _free_offset(at: Vector2) -> Vector2:
 
 ## Camada que se mexe: o anel do próximo passo e o balão da nave.
 func _draw_fx() -> void:
-	if hint_node != "" and _screen.has(hint_node) and not _hidden.has(hint_node):
+	if hint_node != "" and not cinema and _screen.has(hint_node) and not _hidden.has(hint_node):
 		var k: float = _symbol_scale()
 		var pulse: float = (27.0 + 4.0 * sin(_time * 5.0)) * k
 		_fx.draw_arc(_screen[hint_node], pulse, 0.0, TAU, 40, Color("faf089"), 3.5 * k, true)
@@ -796,22 +893,35 @@ func _ship_scale() -> float:
 
 
 func _draw_ship() -> void:
-	_ship.visible = ship_node != "" and _ship_at != Vector3.INF and not _camera.is_position_behind(_ship_at)
 	if not _ship.visible:
 		return
-	# A nave é fotografada num estúdio à parte e entra por cima do mapa, ligada
-	# ao ponto onde está. Assim linhas e símbolos nunca a escondem.
-	_ship.rotation = Vector3(0.0, 0.55 + 0.35 * sin(_time * 0.35), 0.06 * sin(_time * 0.7))
+	if is_sailing():   # rastro da viagem, mais forte perto da nave
+		var pts := PackedVector2Array()
+		var cols := PackedColorArray()
+		var total: float = _marks[_marks.size() - 1]
+		for i in 25:
+			var d: float = _done - total * 0.3 * (1.0 - i / 24.0)
+			if d < 0.0:
+				continue
+			var p: Vector3 = _along(d)
+			if not _camera.is_position_behind(p):
+				pts.append(_camera.unproject_position(p))
+				cols.append(Color(COL_ROUTE, 0.75 * i / 24.0))
+		if pts.size() > 1:
+			_fx.draw_polyline_colors(pts, cols, 3.0, true)
+		return
 	var at: Vector2 = _camera.unproject_position(_ship_at)
-	_ship_off = _ship_off.lerp(_ship_goal, 0.12)
-	var center: Vector2 = at + _ship_off + Vector2(0.0, 3.0 * sin(_time * 1.6))
-	var k: float = _ship_scale()
-	var dir: Vector2 = (center - at).normalized()
+	var dir: Vector2 = (_ship_px - at).normalized()
 	_fx.draw_arc(at, 17.0, 0.0, TAU, 40, COL_SHIP, 2.5, true)
-	_fx.draw_line(at + dir * 17.0, center - dir * 62.0 * k, COL_SHIP, 1.5, true)
-	_fx.draw_circle(center, 62.0 * k, Color(0.04, 0.07, 0.13, 0.72))
-	_fx.draw_arc(center, 62.0 * k, 0.0, TAU, 64, Color(COL_SHIP, 0.55), 1.5, true)
-	_fx.draw_texture_rect(_ship_view.get_texture(), Rect2(center - Vector2(SHIP_PX) * 0.5 * k, Vector2(SHIP_PX) * k), false)
+	_fx.draw_line(at + dir * 17.0, _ship_px - dir * 26.0 * _ship_scale(), Color(COL_SHIP, 0.6), 1.5, true)
+
+
+## Área da tela ocupada pela nave parada; os nomes não passam por cima dela.
+func ship_rect() -> Rect2:
+	if _ship_at == Vector3.INF or _camera.is_position_behind(_ship_at):
+		return Rect2()
+	var half := Vector2(62, 44) * _ship_scale()
+	return Rect2(_camera.unproject_position(_ship_at) + _ship_goal - half, half * 2.0)
 
 
 ## Tamanho de um pixel da tela, em unidades do mundo, na profundidade do ponto.

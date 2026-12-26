@@ -12,11 +12,26 @@ const ON_AXIS := ["capsula_criogenica", "tanque", "trelica"]
 const TANK_SLOTS := [[], [270.0], [0.0, 180.0], [0.0, 180.0, 270.0], [0.0, 180.0, 240.0, 300.0],
 	[30.0, 150.0, 210.0, 270.0, 330.0], [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]]
 
+## Bocais de cada motor: raio, cor do jato e posições fora do eixo.
+const NOZZLES := {
+	"capsula_criogenica": {"r": 0.58, "cor": Color("ff9a3c"), "at": [Vector2.ZERO], "len": 8.0},
+	"motor_nuclear_termico": {"r": 0.72, "cor": Color("8fd0ff"), "at": [Vector2.ZERO], "len": 8.0},
+	"propulsor_hall": {"r": 0.3, "cor": Color("9a7bff"), "at": [Vector2(0.42, 0.42), Vector2(-0.42, 0.42), Vector2(0.42, -0.42), Vector2(-0.42, -0.42)], "len": 9.0},
+	"motor_ionico": {"r": 0.7, "cor": Color("5fe3ff"), "at": [Vector2.ZERO], "len": 5.0},
+}
+
 static var _boxes: Dictionary = {}
+
+## Camada de luz: a nave do mapa tem luzes só dela.
+var layer := 1
 
 ## Tamanho aparente da nave montada, para quem precisa enquadrá-la.
 var span := 1.0
 var height := 1.0
+var length := 1.0                 # da proa à popa
+
+var _jets: Dictionary = {}        # motor -> materiais do jato
+var _rcs: Array[ShaderMaterial] = []
 
 var _key := "?"
 var _body: Node3D
@@ -86,6 +101,8 @@ func build(db: ContentDB, tech_ids: PackedStringArray, tanks: int) -> void:
 	add_child(_body)
 	_x = 0.0
 	_box = AABB()
+	_jets.clear()
+	_rcs.clear()
 	var by_type := {"tripulacao": [], "carga": [], "gerador": [], "propulsor": [], "vela": []}
 	for id in tech_ids:
 		var kind: String = str(db.tech(id).get("type", "carga"))
@@ -120,6 +137,10 @@ func build(db: ContentDB, tech_ids: PackedStringArray, tanks: int) -> void:
 	_engines(engines)
 	_body.position = -_box.get_center()
 	height = maxf(1.0, _box.size.y)
+	length = maxf(1.0, _box.size.x)
+	_add_rcs()
+	for v: Node in _body.find_children("*", "VisualInstance3D", true, false):
+		(v as VisualInstance3D).layers = layer
 	span = maxf(1.0, maxf(_box.size.x, _box.size.z))
 
 
@@ -194,7 +215,83 @@ func _place(id: String, front: Vector3, flip: bool = false) -> AABB:
 	var mid := Vector3(b.end.x, 0, 0) if ON_AXIS.has(id) else Vector3(b.end.x, b.get_center().y, b.get_center().z)
 	node.position = front - mid
 	_grow(AABB(b.position + node.position, b.size))
+	if NOZZLES.has(id):
+		_add_jets(id, front + Vector3(0.0 if flip else -b.size.x, 0, 0), 1.0 if flip else -1.0)
 	return b
+
+
+# ------------------------------------------------------------------ motores
+## Acende o motor indicado (0 a 1). Os outros ficam apagados.
+func burn(engine_id: String, power: float, room: float = 999.0) -> void:
+	for id: String in _jets:
+		for m: ShaderMaterial in _jets[id]:
+			m.set_shader_parameter("forca", power if id == engine_id else 0.0)
+			m.set_shader_parameter("corte", room / float(m.get_meta("alcance")))
+
+
+## Jatinhos de manobra, usados enquanto a nave gira.
+func thrusters(power: float) -> void:
+	for m in _rcs:
+		m.set_shader_parameter("forca", power)
+
+
+## +1 se o jato do motor sai pela popa; -1 se sai pela proa (cápsula acoplada pelo nariz).
+func push_dir(engine_id: String) -> float:
+	if _jets.has(engine_id):
+		return float((_jets[engine_id][0] as ShaderMaterial).get_meta("empurra"))
+	return 1.0
+
+
+func _add_jets(id: String, at: Vector3, dir: float) -> void:
+	var spec: Dictionary = NOZZLES[id]
+	_jets[id] = []
+	for off: Vector2 in spec["at"]:
+		var r: float = spec["r"]
+		var m: ShaderMaterial = _jet(at + Vector3(0, off.x, off.y), Vector3(dir, 0, 0), r, r * float(spec["len"]), spec["cor"])
+		m.set_meta("empurra", -dir)
+		m.set_meta("alcance", r * float(spec["len"]))
+		(_jets[id] as Array).append(m)
+
+
+func _add_rcs() -> void:
+	for spec: Array in [[_box.end.x - 0.9, 1.0], [_box.position.x + 1.1, -1.0]]:
+		for side: float in [1.0, -1.0]:
+			_rcs.append(_jet(Vector3(spec[0], 0, 0.85 * side), Vector3(0, 0, side), 0.09, 1.1, Color("dfe9ff")))
+
+
+func _jet(at: Vector3, dir: Vector3, r: float, length_: float, color: Color) -> ShaderMaterial:
+	var cone := CylinderMesh.new()
+	cone.top_radius = r
+	cone.bottom_radius = r * 0.35
+	cone.height = 1.0
+	cone.cap_top = false
+	cone.cap_bottom = false
+	cone.radial_segments = 20
+	cone.rings = 3
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://ui/jato.gdshader")
+	mat.set_shader_parameter("cor", color)
+	mat.set_shader_parameter("forca", 0.0)
+	var inst := MeshInstance3D.new()
+	inst.mesh = cone
+	inst.material_override = mat
+	var y: Vector3 = -dir
+	var x: Vector3 = y.cross(Vector3.UP).normalized()
+	inst.transform = Transform3D(Basis(x, y * length_, x.cross(y)), at + dir * length_ * 0.5)
+	_body.add_child(inst)
+	return mat
+
+
+## Desmonta a nave em pedaços que se afastam (0 = inteira).
+func scatter(t: float) -> void:
+	var i := 0
+	for piece: Node3D in _body.get_children():
+		if not piece.has_meta("inicio"):
+			piece.set_meta("inicio", piece.transform)
+		var start: Transform3D = piece.get_meta("inicio")
+		var dir := Vector3(sin(i * 2.4), cos(i * 1.7), sin(i * 3.1 + 1.0)).normalized()
+		piece.transform = Transform3D(start.basis.rotated(dir, t * 2.2), start.origin + dir * t * 4.0)
+		i += 1
 
 
 func _spawn(id: String) -> Node3D:

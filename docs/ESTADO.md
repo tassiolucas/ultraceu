@@ -69,6 +69,12 @@ Atualizado em 25/12/2026.
 - Extração de água nos sítios, como operação do ano (issue 14). Cápsula, robô minerador e refinaria extraem.
 - Corrida a Marte com oito passos: pousar no polo, fazer combustível e voltar à órbita da Terra (parte da issue 1).
 
+## Feito (v0.7, 25/12): a nave voa
+
+- A nave fica na cena 3D do mapa, sem balão, e percorre a rota acelerando, virando de popa e freando, com o jato do motor em uso.
+- `ui/flight_scene.gd`: cenas de partida, aerofrenagem, pouso (motor ou paraquedas), decolagem e perda. Tocar pula; dá para desligar no menu.
+- Nave pesada demais: o jogo calcula e oferece quanto de água soltar.
+
 ## Limites conhecidos
 
 - Ângulos dos mundos são de composição, não de uma data real; asteroides do cinturão ficam um pouco afastados do seu raio para dar leitura.

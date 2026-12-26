@@ -52,7 +52,7 @@ func _draw() -> void:
 
 
 func _draw_labels() -> void:
-	var taken: Array[Rect2] = []
+	var taken: Array[Rect2] = [map.ship_rect()]
 	for id: String in map._bodies:
 		var b: Dictionary = map._bodies[id]
 		if str(b["name"]) == "" or map._camera.is_position_behind(b["pos"]):
@@ -75,6 +75,9 @@ func _draw_labels() -> void:
 	var limit: int = 1 if map.apparent() > 100.0 else (3 if map.apparent() > 62.0 else 5)
 	if map.compact:   # em tela pequena, menos nomes; tocar no símbolo mostra o resto
 		limit = 0 if map.apparent() > 110.0 else (2 if map.apparent() > 50.0 else 5)
+	var marks: Array[Rect2] = []   # os nomes também não cobrem os símbolos vizinhos
+	for id in order:
+		marks.append(Rect2(map._screen[id] - Vector2(11, 11) * s, Vector2(22, 22) * s))
 	for id in order:
 		var r: int = rank.call(id)
 		if r > limit:
@@ -93,6 +96,11 @@ func _draw_labels() -> void:
 				if t.intersects(box):
 					free = false
 					break
+			if free and r > 0:
+				for t in marks:
+					if t.intersects(box):
+						free = false
+						break
 			if free or r == 0:
 				_put(text, p + at, size, Color.WHITE if r == 0 else MapView.COL_TEXT)
 				taken.append(box)

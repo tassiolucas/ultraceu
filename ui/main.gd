@@ -16,6 +16,9 @@ var options: Array[Flight.Leg] = []
 var selected: String = ""
 var engine: int = -1             # módulo propulsor em uso
 var afterburn := false
+var scene: FlightScene
+var show_flight := true          # cenas de voo ligadas
+var busy := false                # uma cena está passando
 var _engine_part: ModuleState    # a peça do motor em uso
 var safety := false
 
@@ -47,6 +50,8 @@ func _ready() -> void:
 	hangar = Hangar.new()
 	root.add_child(hangar)
 	hangar.setup(self)
+	scene = FlightScene.new()
+	root.add_child(scene)
 	get_window().size_changed.connect(_on_resized)
 	_on_resized()
 	map_view.go_to("corrida", false)
@@ -199,7 +204,7 @@ func toggle_hangar() -> void:
 
 
 func _on_node_clicked(id: String) -> void:
-	if hangar.visible:
+	if hangar.visible or busy:
 		return
 	selected = id
 	if id == "":
@@ -207,16 +212,76 @@ func _on_node_clicked(id: String) -> void:
 	refresh()
 
 
+## O voo é resolvido na hora pelas regras; depois a tela conta o que aconteceu.
 func fly(which: int) -> void:
-	if which >= options.size():
+	if which >= options.size() or busy:
 		return
 	var path: Array = options[which].path()
 	safety = safety and player().water >= int(db.rules.get("safety_cost", 4)) * options[which].risks
-	_say(Flight.fly(db, state, ship(), engine, afterburn, options[which], rng, safety))
+	var ids: PackedStringArray = []
+	for m in ship().modules:
+		ids.append(m.tech_id)
+	var before := {"ids": ids, "tanks": ShipModel.tanks_for(Flight.fuel_mass(db, ship())), "engine": ship().modules[engine].tech_id}
+	var events: Array[Dictionary] = Flight.fly(db, state, ship(), engine, afterburn, options[which], rng, safety)
 	selected = ""
-	if not ship().modules.is_empty():
-		map_view.sail(path)
+	if show_flight:
+		busy = true
+		map_view.cinema = true
+		hud.visible = false
+		await _show_flight(path, events, before)
+		busy = false
+		map_view.cinema = false
+		hud.visible = true
+	_say(events)
 	refresh()
+
+
+## Último espaço que a nave alcançou: o destino, ou onde o voo terminou antes.
+func _last_node(path: Array, events: Array[Dictionary]) -> String:
+	var name_ := ""
+	for ev in events:
+		if str(ev["t"]) == "chegada" or str(ev["t"]) == "perigo" and bool(ev["falhou"]):
+			name_ = str(ev["em"])
+	for leg: Flight.Leg in path:
+		if str(db.map.nodes[leg.node]["name"]) == name_ and leg.edge_in >= 0:
+			return leg.node
+	return (path[path.size() - 1] as Flight.Leg).node
+
+
+func _show_flight(path: Array, events: Array[Dictionary], before: Dictionary) -> void:
+	var kinds: Array = events.map(func(e: Dictionary) -> String: return str(e["t"]))
+	var last: String = _last_node(path, events)
+	var from: Dictionary = db.map.nodes[(path[0] as Flight.Leg).node]
+	var to: Dictionary = db.map.nodes[last]
+	var lost: bool = kinds.has("nave_perdida")
+	scene.skip_all = false
+	map_view.selected = ""
+	map_view.route.clear()
+	map_view.reach = {}
+	if kinds.has("decolagem"):
+		await _scene("decolagem", before, from, "Decolagem: %s" % from["name"])
+	elif kinds.has("queima") and str(from["body"]) != "":
+		await _scene("partida", before, from, "Partida: %s" % from["name"])
+	if not scene.skip_all:
+		map_view.sail(path, last, before["engine"])
+		await map_view.arrived
+	for leg: Flight.Leg in path:
+		var n: Dictionary = db.map.nodes[leg.node]
+		if str(n["hazard"]) == "aerofreio" and leg.edge_in >= 0:
+			await _scene("aerofreio", before, n, "Aerofrenagem: %s" % map_view.body_name(str(n["body"]) if str(n["body"]) != "" else str(to["body"])))
+			break
+		if leg.node == last:
+			break
+	if lost:
+		await _scene("perda", before, to, "Nave perdida")
+	elif kinds.has("pouso") or kinds.has("pouso_aerofreio"):
+		await _scene("pouso", before, to, "Pouso: %s" % to["name"], kinds.has("pouso"))
+
+
+func _scene(kind: String, before: Dictionary, node: Dictionary, caption: String, powered: bool = true) -> void:
+	map_view.paused = true
+	await scene.play(kind, db, before["ids"], before["tanks"], before["engine"], {"body": node["body"], "node": node["id"]}, caption, powered)
+	map_view.paused = false
 
 
 func on_income() -> void:
@@ -225,6 +290,10 @@ func on_income() -> void:
 
 func on_extract() -> void:
 	_do(GameRules.check_extract(db, state, ship()), func() -> Array[Dictionary]: return GameRules.extract(db, state, ship()))
+	if engine >= 0 and db.map.is_site(ship().node):
+		var size: int = int(db.map.nodes[ship().node]["site"]["size"])
+		if int(Flight.thrust_report(db, ship(), engine, afterburn)["net"]) <= size:
+			hud.toast("Já está pesada demais para decolar daqui. Antes de partir, toque no destino e solte água.", true)
 
 
 func on_end_year() -> void:
@@ -239,6 +308,10 @@ func on_load() -> void:
 
 func on_unload() -> void:
 	_do(GameRules.check_unload_fuel(db, state, ship(), 1), func() -> Array[Dictionary]: return GameRules.unload_fuel(db, state, ship(), 1), true)
+
+
+func on_lighten(steps: int) -> void:
+	_do(GameRules.check_jettison(db, ship(), steps), func() -> Array[Dictionary]: return GameRules.jettison(db, state, ship(), steps), true)
 
 
 func on_jettison() -> void:
@@ -310,6 +383,7 @@ func on_load_game() -> void:
 ## Para capturas: godot --path . -- --fuel=4 --select=marte_orbita --shot=/tmp/a.png
 func _apply_cli() -> void:
 	var shot := ""
+	show_flight = not Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--shot="))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--fuel="):
 			GameRules.load_fuel(db, state, ship(), int(arg.trim_prefix("--fuel=")))
@@ -335,6 +409,24 @@ func _apply_cli() -> void:
 			map_view.go_to(arg.trim_prefix("--view="), false)
 		elif arg == "--hangar":
 			toggle_hangar()
+		elif arg.begins_with("--cena="):   # --cena=tipo,espaço,segundos[,paraquedas]
+			var c: PackedStringArray = arg.trim_prefix("--cena=").split(",")
+			var ids: PackedStringArray = []
+			for m in ship().modules:
+				ids.append(m.tech_id)
+			var n: Dictionary = db.map.nodes[c[1]]
+			hud.visible = false
+			map_view.paused = true
+			scene.play(c[0], db, ids, ShipModel.tanks_for(Flight.fuel_mass(db, ship())), ship().modules[engine].tech_id, {"body": n["body"], "node": c[1]}, "%s: %s" % [c[0].capitalize(), n["name"]], c.size() < 4)
+			get_tree().create_timer(float(c[2])).timeout.connect(func() -> void:
+				scene.frozen = true
+				scene._animate(float(c[2]))
+				scene.modulate.a = 1.0)
+		elif arg.begins_with("--voo="):   # --voo=segundos: congela a viagem no mapa
+			var stop: float = float(arg.trim_prefix("--voo="))
+			hud.visible = false
+			map_view.sail(options[0].path(), selected, ship().modules[engine].tech_id)
+			get_tree().create_timer(stop).timeout.connect(func() -> void: map_view.set_process(false))
 		elif arg.begins_with("--panel="):
 			hud.open(arg.trim_prefix("--panel="))
 		elif arg.begins_with("--shot="):

@@ -194,6 +194,22 @@ static func check_jettison(db: ContentDB, stack: StackState, steps: int) -> Verd
 	return v
 
 
+## Menor número de passos a jogar fora para o destino entrar no alcance; 0 se não
+## resolve. Nave cheia demais não vence a gravidade, mesmo com água de sobra.
+static func steps_to_lighten(db: ContentDB, stack: StackState, module: int, afterburn: bool, dest: String) -> int:
+	if stack.moved or module < 0:
+		return 0
+	var full: int = stack.wet_pos
+	var out := 0
+	for n in range(1, Flight.fuel_steps(db, stack) + 1):
+		stack.wet_pos = full - n
+		if (Flight.plan(db, stack, module, afterburn)["stops"] as Dictionary).has(dest):
+			out = n
+			break
+	stack.wet_pos = full
+	return out
+
+
 ## Alija combustível para ficar numa classe de peso mais leve.
 static func jettison(_db: ContentDB, state: GameState, stack: StackState, steps: int) -> Array[Dictionary]:
 	stack.wet_pos -= steps

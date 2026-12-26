@@ -438,6 +438,15 @@ func _test_mission(db: ContentDB) -> void:
 	GameRules.end_turn(db, state)
 	Mission.advance(db, state, "")
 	eq(state.mission_step, 7, "no ano seguinte a nave está pronta")
+	# Extrair demais deixa a nave pesada para decolar; soltar água resolve.
+	var tanks: int = ship.wet_pos
+	ship.wet_pos = db.strip.pos_of_mass(28.0)
+	check(best(db, ship, db.map.home).is_empty(), "com 27 de água a cápsula não decola de Marte")
+	var drop: int = GameRules.steps_to_lighten(db, ship, 0, false, db.map.home)
+	check(drop > 0, "o jogo acha quanto soltar")
+	GameRules.jettison(db, state, ship, drop)
+	check(not best(db, ship, db.map.home).is_empty(), "depois de soltar, a volta fica possível")
+	ship.wet_pos = tanks
 	var home: Array[Flight.Leg] = best(db, ship, db.map.home)
 	check(not home.is_empty(), "há rota direta da superfície de Marte para a Terra")
 	Flight.fly(db, state, ship, 0, false, home[0], rng, true)
@@ -463,7 +472,7 @@ func _test_ship_model(db: ContentDB) -> void:
 	for piece: Node3D in model.get_child(model.get_child_count() - 1).get_children():
 		if piece.scene_file_path.contains("capsula"):
 			stern = piece.position.x - 2.0
-		else:
+		elif piece.scene_file_path.contains("tanque"):
 			behind = minf(behind, piece.position.x - 0.95)
 	check(behind > stern + 0.7, "os tanques deixam o bocal livre")
 	model.build(db, ["capsula_criogenica", "robo_minerador", "propulsor_hall"], 3)
